@@ -976,6 +976,7 @@ const PROFESSIONAL_FEATURES = {
   purchaseOrders: true,
   goodsReceiving: true,
   supplierInvoicing: true,
+  expenses: true,
   notifications: true,
   customers: true,
   prescriptions: true,
