@@ -116,7 +116,7 @@ function DownloadButton({ release, className = '' }: { release: LatestRelease; c
 }
 
 /**
- * pharma.nesisoft.com: what Adurofie PMS does, the plans, and the download
+ * adurofie.nesisoft.com: what Adurofie PMS does, the plans, and the download
  */
 export default function LandingPage() {
   const release = useLatestRelease();

@@ -2,8 +2,8 @@
 # dashboard: New > Blueprint > this repository.
 #
 # The website (landing page at /, admin at /admin) is on Vercel (client/vercel.json),
-# which forwards https://pharma.nesisoft.com/api/* to this service, so browsers and the
-# desktop app only ever use pharma.nesisoft.com. The database is Supabase Postgres.
+# which forwards https://adurofie.nesisoft.com/api/* to this service, so browsers and the
+# desktop app only ever use adurofie.nesisoft.com. The database is Supabase Postgres.
 services:
   - type: web
     name: nesisoft-pharma-api
@@ -39,7 +39,7 @@ services:
       - key: LICENSE_SIGNING_KEY
         sync: false
       - key: CORS_ORIGIN
-        value: https://pharma.nesisoft.com
+        value: https://adurofie.nesisoft.com
       # Vercel + Render's load balancer: see GET /api/health
       - key: TRUST_PROXY
         value: "2"

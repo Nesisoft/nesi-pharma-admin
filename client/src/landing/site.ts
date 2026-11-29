@@ -1,4 +1,4 @@
-// Settings for the Adurofie PMS landing page (pharma.nesisoft.com)
+// Settings for the Adurofie PMS landing page (adurofie.nesisoft.com)
 
 export const PRODUCT_NAME = 'Adurofie PMS';
 export const COMPANY = { name: 'Nesisoft', website: 'https://nesisoft.com' };

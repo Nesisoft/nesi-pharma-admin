@@ -48,7 +48,7 @@ export const config = {
 
   // How many proxies sit in front of the server, so req.ip (rate limits, audit
   // logs) is the visitor's address: 1 on Render, 2 when Vercel forwards
-  // pharma.nesisoft.com/api to Render. GET /api/health shows the result.
+  // adurofie.nesisoft.com/api to Render. GET /api/health shows the result.
   trustProxy: Math.max(0, parseInt(process.env.TRUST_PROXY || '1', 10) || 0),
 };
 

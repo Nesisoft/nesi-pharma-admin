@@ -9,7 +9,7 @@ activates and verifies its licence against this platform's public API.
   with the database on Supabase. (`server/vercel.json` and `server/api/` are an unused
   serverless entry.)
 - `client/` - React + TypeScript + Vite + Tailwind + React Query, on Vercel at
-  https://pharma.nesisoft.com: the Adurofie PMS landing page at `/` (`client/src/landing/`)
+  https://adurofie.nesisoft.com: the Adurofie PMS landing page at `/` (`client/src/landing/`)
   and the admin dashboard under `/admin`. Vercel forwards `/api/*` to the server.
 
 ## Getting started
@@ -40,16 +40,17 @@ Locally the seed creates `admin@nesipharma.com` / `Admin@123456` unless `ADMIN_E
 ## Hosting
 
 ```
-browser / desktop app ──> https://pharma.nesisoft.com (Vercel, client/)
+browser / desktop app ──> https://adurofie.nesisoft.com (Vercel, client/)
                               /          landing page
                               /admin/*   admin dashboard
                               /api/*  ──> https://nesisoft-pharma-api.onrender.com (Render, server/)
                                                 └──> Supabase Postgres
 ```
 
-Everyone, including installed desktop apps, uses `pharma.nesisoft.com`, so the server
+Everyone, including installed desktop apps, uses `adurofie.nesisoft.com`, so the server
 can move hosts without breaking anything: only the `/api/*` rewrite in
-`client/vercel.json` names the Render URL.
+`client/vercel.json` names the Render URL. (Until 2026-11-29 the site was
+`pharma.nesisoft.com`; desktop builds before 1.5.0 still call that retired address.)
 
 ### Database (Supabase)
 
@@ -75,7 +76,7 @@ admin password after the first sign-in.
 - Keep `LICENSE_SECRET_KEY` stable: it signs the checksum of every licence key, so
   changing it invalidates keys already issued.
 - `TRUST_PROXY` is the number of proxies in front of the server (2: Vercel and Render's
-  load balancer). `GET /api/health` returns `ip`; through pharma.nesisoft.com it must be
+  load balancer). `GET /api/health` returns `ip`; through adurofie.nesisoft.com it must be
   your own public IP, or rate limits would count all visitors together.
 - On the free plan the server sleeps after 15 minutes without requests and takes about a
   minute to wake. Vercel waits up to 120 seconds, so the first request is slow, not lost.
@@ -84,8 +85,8 @@ admin password after the first sign-in.
 
 Import this repository with **Root Directory** `client` (framework Vite; `client/vercel.json`
 holds the build and the rewrites). Don't set `VITE_API_URL`: the site calls `/api` on its
-own domain. Add the domain `pharma.nesisoft.com` under Settings > Domains and create the
-DNS record Vercel shows (a CNAME for `pharma`).
+own domain. Add the domain `adurofie.nesisoft.com` under Settings > Domains and create the
+DNS record Vercel shows (a CNAME for `adurofie`).
 
 The landing page's Download button offers the newest installer published in the public
 `Nesisoft/adurofie-pms-releases` repository (`client/src/landing/site.ts`), and its plans

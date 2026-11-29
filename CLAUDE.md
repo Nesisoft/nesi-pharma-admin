@@ -37,12 +37,15 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
 
 ## Hosting
 
-- https://pharma.nesisoft.com is the Vercel project with Root Directory `client`
+- https://adurofie.nesisoft.com is the Vercel project with Root Directory `client`
   (`client/vercel.json`). It rewrites `/api/*` to the Render server
   (`https://nesisoft-pharma-api.onrender.com`, Blueprint `render.yaml`, `rootDir: server`),
-  with caching off. The site and the desktop app only ever use pharma.nesisoft.com, so
-  moving the server means changing that one rewrite. The database is Supabase (session
-  pooler URL, IPv4). There is no Redis.
+  with caching off. The site and the desktop app only ever use adurofie.nesisoft.com, so
+  moving the server means changing that one rewrite. Installed desktop apps keep the
+  address they were built with, so keep this domain stable: the earlier
+  https://pharma.nesisoft.com was retired on 2026-11-29 (owner's decision), and desktop
+  builds before 1.5.0, which still call it, can't reach the licence server until updated.
+  The database is Supabase (session pooler URL, IPv4). There is no Redis.
 - Render's build runs `prisma db push` against production and then
   `prisma/seed-if-empty.ts` (seeds only a database without admin users).
 
