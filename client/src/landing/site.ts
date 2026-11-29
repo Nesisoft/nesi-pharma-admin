@@ -35,6 +35,7 @@ export const APP_FEATURE_KEYS = new Set([
   'purchaseOrders',
   'goodsReceiving',
   'supplierInvoicing',
+  'expenses',
   'dashboardAnalytics',
   'salesRefund',
   'fefoRecommendations',
