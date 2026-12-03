@@ -15,6 +15,7 @@ const featureDefinitions = [
   { key: 'suppliers', name: 'Supplier Management', description: 'Manage supplier relationships', category: 'inventory' },
   { key: 'barcodeScanning', name: 'Barcode Scanning', description: 'Scan barcodes for products', category: 'sales' },
   { key: 'multiUser', name: 'Multi-User Support', description: 'Support for multiple user accounts', category: 'system' },
+  { key: 'multiPc', name: 'Multi-PC (LAN)', description: 'Other PCs in the pharmacy connect to the main PC over the shop network, as many as the plan allows', category: 'system' },
 
   // Standard features
   { key: 'cartHolding', name: 'Cart Holding', description: 'Hold/park cart during sales for later', category: 'sales' },
@@ -88,6 +89,7 @@ const tierFeatureMapping: Record<string, string[]> = {
     'suppliers',
     'barcodeScanning',
     'multiUser',
+    'multiPc',
     'cartHolding',
     'cashReconciliation',
     'expiryTracking',
@@ -125,6 +127,7 @@ const tierFeatureMapping: Record<string, string[]> = {
     'suppliers',
     'barcodeScanning',
     'multiUser',
+    'multiPc',
     'cartHolding',
     'cashReconciliation',
     'expiryTracking',
@@ -228,8 +231,8 @@ async function main() {
   // Tier limits:
   // - Basic: 1 branch, 1 user, 500 products
   // - Standard: 1 branch, 3 users, 5000 products
-  // - Professional: 3 branches, 10 users, unlimited products
-  // - Enterprise: unlimited everything
+  // - Professional: 3 branches, 10 users, unlimited products, 3 PCs on the shop network
+  // - Enterprise: unlimited everything (PCs: the multiPc feature, Professional and up)
   const tierConfigs = [
     {
       code: 'BASIC',
@@ -243,6 +246,7 @@ async function main() {
       maxTransactions: null,
       maxBranches: 1,
       maxActivations: 1,
+      maxPcs: 1,
       isDefault: true,
       displayOrder: 0,
       color: '#6B7280', // Gray
@@ -259,6 +263,7 @@ async function main() {
       maxTransactions: null,
       maxBranches: 1,
       maxActivations: 3,
+      maxPcs: 1,
       isDefault: true,
       displayOrder: 1,
       color: '#3B82F6', // Blue
@@ -275,6 +280,7 @@ async function main() {
       maxTransactions: null,
       maxBranches: 3,
       maxActivations: 9,
+      maxPcs: 3,
       isDefault: true,
       displayOrder: 2,
       color: '#10B981', // Green
@@ -291,6 +297,7 @@ async function main() {
       maxTransactions: null,
       maxBranches: null, // Unlimited
       maxActivations: null, // Unlimited
+      maxPcs: null, // Unlimited
       isDefault: true,
       displayOrder: 3,
       color: '#8B5CF6', // Purple

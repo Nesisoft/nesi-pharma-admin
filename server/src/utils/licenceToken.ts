@@ -41,7 +41,7 @@ export interface LicenceTokenClaims {
   /** The plan (tierCode) and legacy tier */
   plan: string | null;
   tier: string;
-  /** The plan's features, limits (maxUsers, maxBranches, maxProducts) included */
+  /** The plan's features, limits (maxUsers, maxBranches, maxProducts, maxPcs) included */
   features: Record<string, unknown>;
   /** The licence's expiry (ISO), null if none */
   exp: string | null;

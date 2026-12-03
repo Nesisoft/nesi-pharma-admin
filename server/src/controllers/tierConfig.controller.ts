@@ -107,6 +107,7 @@ export async function createTierConfig(req: Request, res: Response): Promise<voi
       maxTransactions,
       maxBranches,
       maxActivations,
+      maxPcs,
       displayOrder,
       color,
       featureIds,
@@ -158,6 +159,7 @@ export async function createTierConfig(req: Request, res: Response): Promise<voi
         maxTransactions,
         maxBranches,
         maxActivations,
+        maxPcs,
         displayOrder: order,
         color,
         isDefault: false, // Custom tiers are never default
@@ -231,6 +233,7 @@ export async function updateTierConfig(req: Request, res: Response): Promise<voi
       maxTransactions,
       maxBranches,
       maxActivations,
+      maxPcs,
       displayOrder,
       color,
       isActive,
@@ -257,6 +260,7 @@ export async function updateTierConfig(req: Request, res: Response): Promise<voi
     if (maxTransactions !== undefined) updateData.maxTransactions = maxTransactions;
     if (maxBranches !== undefined) updateData.maxBranches = maxBranches;
     if (maxActivations !== undefined) updateData.maxActivations = maxActivations;
+    if (maxPcs !== undefined) updateData.maxPcs = maxPcs;
     if (displayOrder !== undefined) updateData.displayOrder = displayOrder;
     if (color !== undefined) updateData.color = color;
     if (isActive !== undefined) updateData.isActive = isActive;
@@ -640,6 +644,7 @@ export async function resetTierConfigs(req: Request, res: Response): Promise<voi
         maxTransactions: null,
         maxBranches: 1,
         maxActivations: 1,
+        maxPcs: 1,
         isDefault: true,
         displayOrder: 0,
         color: '#6B7280', // Gray
@@ -656,6 +661,7 @@ export async function resetTierConfigs(req: Request, res: Response): Promise<voi
         maxTransactions: null,
         maxBranches: 1,
         maxActivations: 3,
+        maxPcs: 1,
         isDefault: true,
         displayOrder: 1,
         color: '#3B82F6', // Blue
@@ -672,6 +678,7 @@ export async function resetTierConfigs(req: Request, res: Response): Promise<voi
         maxTransactions: null,
         maxBranches: 3,
         maxActivations: 9,
+        maxPcs: 3,
         isDefault: true,
         displayOrder: 2,
         color: '#10B981', // Green
@@ -688,6 +695,7 @@ export async function resetTierConfigs(req: Request, res: Response): Promise<voi
         maxTransactions: null,
         maxBranches: null,
         maxActivations: null,
+        maxPcs: null, // Unlimited
         isDefault: true,
         displayOrder: 3,
         color: '#8B5CF6', // Purple

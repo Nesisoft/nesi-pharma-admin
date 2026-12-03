@@ -5,6 +5,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { call, seedPlan } from './helpers/http';
 import tierConfig from '../src/controllers/tierConfig.controller';
+import { tierLimits } from '../src/utils/tierLimits';
 
 beforeEach(() => {
   db.reset();
@@ -46,4 +47,25 @@ test('switching single features updates them in one transaction', async () => {
   assert.equal(txIds.length, 2);
   assert.ok(txIds[0] && txIds.every((id) => id === txIds[0]));
   assert.ok(db.table('tierFeature').every((tf) => tf.isEnabled === false));
+});
+
+test('a plan keeps its PC limit (maxPcs) and licences send it, empty as unlimited', async () => {
+  const created = await call(tierConfig.createTierConfig, {
+    body: { code: 'GOLD_TIER', name: 'Gold', maxUsers: 5, maxPcs: 3, displayOrder: 4 },
+  });
+  assert.equal(created.status, 201);
+  const row = () => db.table('licenseTierConfig').find((t) => t.code === 'GOLD_TIER')!;
+  assert.equal(row().maxPcs, 3);
+  assert.equal(tierLimits(row()).maxPcs, 3);
+
+  const updated = await call(tierConfig.updateTierConfig, { params: { code: 'GOLD_TIER' }, body: { maxPcs: 5 } });
+  assert.equal(updated.status, 200);
+  assert.equal(row().maxPcs, 5);
+
+  // Other changes leave it alone; empty means unlimited (-1 to the app)
+  await call(tierConfig.updateTierConfig, { params: { code: 'GOLD_TIER' }, body: { name: 'Gold plan' } });
+  assert.equal(row().maxPcs, 5);
+  await call(tierConfig.updateTierConfig, { params: { code: 'GOLD_TIER' }, body: { maxPcs: null } });
+  assert.equal(row().maxPcs, null);
+  assert.equal(tierLimits(row()).maxPcs, -1);
 });

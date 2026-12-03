@@ -99,7 +99,7 @@ const DEFAULTS: Record<string, () => Row> = {
   licenseVerification: () => ({ ipAddress: null, userAgent: null, deviceId: null, message: null, verifiedAt: new Date() }),
   licenseTierConfig: () => ({
     description: null, price: 0, currency: 'GHS', durationDays: 365, maxUsers: null, maxProducts: null,
-    maxTransactions: null, maxBranches: null, maxActivations: null, isDefault: false, displayOrder: 0,
+    maxTransactions: null, maxBranches: null, maxActivations: null, maxPcs: null, isDefault: false, displayOrder: 0,
     color: null, isActive: true, archivedAt: null,
   }),
   tierFeature: () => ({ isEnabled: true }),
