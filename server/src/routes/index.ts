@@ -8,6 +8,7 @@ import dashboardRoutes from './dashboard.routes';
 import auditLogRoutes from './auditLog.routes';
 import tierConfigRoutes from './tierConfig.routes';
 import featureRoutes from './feature.routes';
+import featureCategoryRoutes from './featureCategory.routes';
 
 const router = Router();
 
@@ -37,6 +38,7 @@ router.get('/', (_, res) => {
       'audit-logs': '/api/audit-logs',
       'tier-configs': '/api/tier-configs',
       features: '/api/features',
+      'feature-categories': '/api/feature-categories',
     },
   });
 });
@@ -67,5 +69,8 @@ router.use('/tier-configs', tierConfigRoutes);
 
 // Feature management routes
 router.use('/features', featureRoutes);
+
+// Feature categories (Features > Categories)
+router.use('/feature-categories', featureCategoryRoutes);
 
 export default router;

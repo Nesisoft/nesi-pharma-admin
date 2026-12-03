@@ -11,7 +11,7 @@ npm run install:all        # root + server + client
 npm run dev                # server (:5000, ts via tsx) + client (Vite :3300: landing /, admin /admin; proxies /api -> :5000)
 npm run build              # tsc server + vite client
 npm run db:push            # sync Prisma schema to the database (how environments are created today)
-npm run db:seed            # server/prisma/seed.ts: tiers, features, first SUPER_ADMIN
+npm run db:seed            # server/prisma/seed.ts: tiers, feature categories, features, first SUPER_ADMIN
 npm test                   # server tests (node:test + tsx, server/test): no database needed
 ```
 
@@ -66,6 +66,16 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
   unlimited and is sent as `-1`). Keep the `/plans` response backward compatible:
   installed apps read it. Activation also sends `tierCode`, which the app stores as the
   licence's plan.
+- Feature categories (Features > Categories; model `FeatureCategory`, `/api/feature-categories`,
+  rules in `server/src/utils/featureCategories.ts`, the client's list in
+  `client/src/lib/featureCategories.ts`) are the one list the Features page's filter and form
+  and Tier Configs use: never type a category list into a page. A feature keeps the category's
+  key, checked on create and edit (`categoryProblem`). The key never changes: installed
+  desktop apps group the plan comparison by it (with their own names for the built-in keys,
+  `CATEGORIES` in `../nesi-pharma/src/services/plans.js`) and the landing page lists `support`
+  features apart. A category that features use, archived ones included, can't be deleted.
+  A database from before the list gets the built-in categories, and any other key a feature
+  uses, the first time the list is read (`ensureFeatureCategories`).
 - LAN (owner's decisions, 2026-12-03): the `multiPc` feature ("Multi-PC (LAN)", Professional
   and Enterprise) lets other PCs in a pharmacy connect to its main PC, and the plan's
   `maxPcs` limit (Tier Configs "Max PCs (LAN)") caps how many PCs, the main PC included.

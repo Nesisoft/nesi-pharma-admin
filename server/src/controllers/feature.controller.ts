@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import prisma from '../lib/prisma';
 import { sendSuccess, sendError } from '../utils/apiResponse';
+import { categoryProblem } from '../utils/ensureFeatureCategories';
 
 /**
  * Get all features
@@ -95,12 +96,19 @@ export async function createFeature(req: Request, res: Response): Promise<void> 
       return;
     }
 
+    const categoryKey = category || 'general';
+    const problem = await categoryProblem(categoryKey);
+    if (problem) {
+      sendError(res, problem, 400);
+      return;
+    }
+
     const feature = await prisma.feature.create({
       data: {
         key: key.replace(/\s+/g, '_'),
         name,
         description,
-        category: category || 'general',
+        category: categoryKey,
       },
     });
 
@@ -136,6 +144,14 @@ export async function updateFeature(req: Request, res: Response): Promise<void> 
 
       if (duplicateKey) {
         sendError(res, 'A feature with this key already exists', 400);
+        return;
+      }
+    }
+
+    if (category && category !== existingFeature.category) {
+      const problem = await categoryProblem(category);
+      if (problem) {
+        sendError(res, problem, 400);
         return;
       }
     }
@@ -261,27 +277,6 @@ export async function deleteFeature(req: Request, res: Response): Promise<void> 
   }
 }
 
-/**
- * Get all feature categories
- */
-export async function getFeatureCategories(req: Request, res: Response): Promise<void> {
-  try {
-    const categories = await prisma.feature.findMany({
-      where: { archivedAt: null },
-      select: { category: true },
-      distinct: ['category'],
-      orderBy: { category: 'asc' },
-    });
-
-    const categoryList = categories.map((c) => c.category);
-
-    sendSuccess(res, categoryList);
-  } catch (error) {
-    console.error('Get feature categories error:', error);
-    sendError(res, 'Failed to fetch feature categories', 500);
-  }
-}
-
 export default {
   getFeatures,
   getFeature,
@@ -290,5 +285,4 @@ export default {
   archiveFeature,
   restoreFeature,
   deleteFeature,
-  getFeatureCategories,
 };

@@ -41,6 +41,7 @@ const TABLES: Record<string, string> = {
   licenseTierConfig: 'tierConfigs',
   tierFeature: 'tierFeatures',
   feature: 'features',
+  featureCategory: 'featureCategories',
   pharmacy: 'pharmacies',
   auditLog: 'auditLogs',
   adminUser: 'adminUsers',
@@ -75,6 +76,7 @@ const RELATIONS: Record<string, Record<string, Relation>> = {
   feature: {
     tierFeatures: { kind: 'many', table: 'tierFeatures', local: 'id', foreign: 'featureId' },
   },
+  featureCategory: {},
   pharmacy: {
     licenses: { kind: 'many', table: 'licenses', local: 'id', foreign: 'pharmacyId' },
     activations: { kind: 'many', table: 'licenseActivations', local: 'id', foreign: 'pharmacyId' },
@@ -104,6 +106,7 @@ const DEFAULTS: Record<string, () => Row> = {
   }),
   tierFeature: () => ({ isEnabled: true }),
   feature: () => ({ description: null, category: 'general', isActive: true, archivedAt: null }),
+  featureCategory: () => ({ description: null, color: 'gray', sortOrder: 0 }),
   pharmacy: () => ({
     phone: null, address: null, city: null, region: null, country: 'Ghana', registrationNumber: null,
     status: 'PENDING',
@@ -111,7 +114,16 @@ const DEFAULTS: Record<string, () => Row> = {
   auditLog: () => ({ entityId: null, adminUserId: null, previousValue: null, newValue: null, description: null, ipAddress: null, userAgent: null }),
   adminUser: () => ({ role: 'ADMIN', isActive: true, lastLogin: null }),
 };
-const TIMESTAMPED = new Set(['license', 'licenseTierConfig', 'tierFeature', 'feature', 'pharmacy', 'adminUser']);
+const TIMESTAMPED = new Set(['license', 'licenseTierConfig', 'tierFeature', 'feature', 'featureCategory', 'pharmacy', 'adminUser']);
+
+// Unique columns the fake enforces on create / createMany (P2002, or skipped with skipDuplicates)
+const UNIQUE: Record<string, string[]> = {
+  featureCategory: ['key'],
+};
+const takenBy = (model: string, data: Row) =>
+  (UNIQUE[model] || []).some((column) => db.table(model).some((row) => sameValue(row[column], data[column])));
+const uniqueViolation = (model: string) =>
+  Object.assign(new Error(`Unique constraint failed on ${model}`), { code: 'P2002' });
 
 export interface Op {
   model: string;
@@ -402,10 +414,21 @@ const ACTIONS: Record<string, (model: string, args: Args) => any> = {
       ...(args._count ? { _count: Object.fromEntries(Object.keys(args._count).map((k) => [k, rows.length])) } : {}),
     }));
   },
-  create: (model, args) => shape(model, db.insert(model, args.data), args),
+  create: (model, args) => {
+    if (takenBy(model, args.data)) throw uniqueViolation(model);
+    return shape(model, db.insert(model, args.data), args);
+  },
   createMany: (model, args) => {
-    for (const data of args.data) db.insert(model, data);
-    return { count: args.data.length };
+    let count = 0;
+    for (const data of args.data) {
+      if (takenBy(model, data)) {
+        if (args.skipDuplicates) continue;
+        throw uniqueViolation(model);
+      }
+      db.insert(model, data);
+      count++;
+    }
+    return { count };
   },
   update: (model, args) => {
     const row = findOne(model, args.where);

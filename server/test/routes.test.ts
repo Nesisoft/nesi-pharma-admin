@@ -28,7 +28,7 @@ beforeEach(() => {
   seedPlan('GOLD_TIER');
 });
 
-function tokenFor(role: 'ADMIN' | 'SUPPORT') {
+function tokenFor(role: 'SUPER_ADMIN' | 'ADMIN' | 'SUPPORT') {
   const user = db.insert('adminUser', {
     email: `${role.toLowerCase()}@example.com`,
     password: 'x',
@@ -70,6 +70,18 @@ test('suspend, lift suspension and PC deactivation are wired for admins', async 
   const freed = await post(`/api/licenses/${licence.id}/activations/${activation.id}/deactivate`, {}, token);
   assert.equal(freed.status, 200);
   assert.equal(freed.body.data.currentActivations, 0);
+});
+
+test('feature categories: anyone signed in reads them, only super admins change them', async () => {
+  const read = await fetch(`${base}/api/feature-categories`, { headers: { Authorization: `Bearer ${tokenFor('SUPPORT')}` } });
+  assert.equal(read.status, 200);
+  assert.ok(((await read.json()).data as { key: string }[]).some((category) => category.key === 'system'));
+
+  const byAdmin = await post('/api/feature-categories', { key: 'tools', name: 'Tools' }, tokenFor('ADMIN'));
+  assert.equal(byAdmin.status, 403);
+  const bySuperAdmin = await post('/api/feature-categories', { key: 'tools', name: 'Tools' }, tokenFor('SUPER_ADMIN'));
+  assert.equal(bySuperAdmin.status, 201);
+  assert.equal(bySuperAdmin.body.data.key, 'tools');
 });
 
 test('a public refusal carries its code through the app', async () => {
