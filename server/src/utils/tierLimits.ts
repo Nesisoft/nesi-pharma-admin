@@ -7,11 +7,19 @@
  * three agree. (Activation used to send 1 user, 1 branch and 500 products for
  * empty limits, e.g. for every Enterprise licence.)
  */
-export function tierLimits(tierConfig: { maxUsers: number | null; maxBranches: number | null; maxProducts: number | null }) {
-  const limit = (value: number | null) => (value === null ? -1 : value);
+export function tierLimits(tierConfig: {
+  maxUsers: number | null;
+  maxBranches: number | null;
+  maxProducts: number | null;
+  maxPcs?: number | null;
+}) {
+  const limit = (value: number | null | undefined) => (value === null || value === undefined ? -1 : value);
   return {
     maxUsers: limit(tierConfig.maxUsers),
     maxBranches: limit(tierConfig.maxBranches),
     maxProducts: limit(tierConfig.maxProducts),
+    // PCs on the shop network, the main PC included (with the multiPc
+    // feature). Desktop apps from before LAN ignore it.
+    maxPcs: limit(tierConfig.maxPcs),
   };
 }

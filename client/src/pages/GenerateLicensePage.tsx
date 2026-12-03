@@ -24,6 +24,7 @@ interface TierConfig {
   maxUsers: number | null;
   maxBranches: number | null;
   maxActivations: number | null;
+  maxPcs?: number | null;
   color: string | null;
   isActive: boolean;
 }
@@ -217,6 +218,7 @@ export default function GenerateLicensePage() {
                           <span>Branches: {formatLimit(t.maxBranches)}</span>
                           <span>Users: {formatLimit(t.maxUsers)}</span>
                           <span>Activations: {formatLimit(t.maxActivations)}</span>
+                          <span>PCs (LAN): {formatLimit(t.maxPcs ?? null)}</span>
                         </div>
                       </div>
                       <span className="text-sm font-medium text-gray-900">{formatPrice(t.price, t.currency)}</span>

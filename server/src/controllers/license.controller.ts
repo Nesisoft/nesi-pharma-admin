@@ -977,6 +977,7 @@ const PROFESSIONAL_FEATURES = {
   goodsReceiving: true,
   supplierInvoicing: true,
   expenses: true,
+  multiPc: true,
   notifications: true,
   customers: true,
   prescriptions: true,
@@ -1034,13 +1035,14 @@ async function getTierFeaturesFromDb(tierCode: string): Promise<Record<string, u
       maxUsers: 1,
       maxBranches: 1,
       maxProducts: 500,
+      maxPcs: 1,
     };
   } catch (error) {
     console.error('Error fetching tier features from DB:', error);
     if (['BASIC', 'STANDARD', 'PROFESSIONAL', 'ENTERPRISE'].includes(tierCode)) {
       return getDefaultFeatures(tierCode as LicenseTier);
     }
-    return { maxUsers: 1, maxBranches: 1, maxProducts: 500 };
+    return { maxUsers: 1, maxBranches: 1, maxProducts: 500, maxPcs: 1 };
   }
 }
 
@@ -1055,6 +1057,7 @@ function getDefaultFeatures(tier: LicenseTier) {
         maxUsers: 1,
         maxBranches: 1,
         maxProducts: 500,
+        maxPcs: 1,
         ...BASE_FEATURES,
       };
 
@@ -1063,6 +1066,7 @@ function getDefaultFeatures(tier: LicenseTier) {
         maxUsers: 3,
         maxBranches: 1,
         maxProducts: 5000,
+        maxPcs: 1,
         ...BASE_FEATURES,
         ...STANDARD_FEATURES,
       };
@@ -1072,6 +1076,7 @@ function getDefaultFeatures(tier: LicenseTier) {
         maxUsers: 10,
         maxBranches: 3,
         maxProducts: -1,
+        maxPcs: 3,
         ...BASE_FEATURES,
         ...STANDARD_FEATURES,
         ...PROFESSIONAL_FEATURES,
@@ -1082,6 +1087,7 @@ function getDefaultFeatures(tier: LicenseTier) {
         maxUsers: -1,
         maxBranches: -1,
         maxProducts: -1,
+        maxPcs: -1,
         ...BASE_FEATURES,
         ...STANDARD_FEATURES,
         ...PROFESSIONAL_FEATURES,

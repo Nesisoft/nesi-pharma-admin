@@ -287,11 +287,11 @@ describe('the plan must be readable: never "valid" without one', () => {
   });
 
   test('a licence from before plan codes still uses its enum tier', async () => {
-    seedPlan('STANDARD', { customers: true }, { maxUsers: 3, maxBranches: 1, maxProducts: 5000 });
+    seedPlan('STANDARD', { customers: true }, { maxUsers: 3, maxBranches: 1, maxProducts: 5000, maxPcs: 1 });
     const licence = seedLicence({ tier: 'STANDARD', tierCode: null, status: 'ACTIVE', activatedAt: new Date(), expiresAt: daysFromNow(100) });
     const answer = await verify(licence.licenseKey);
     assert.equal(answer.status, 200);
-    assert.deepEqual(answer.body.data.license.features, { maxUsers: 3, maxBranches: 1, maxProducts: 5000, customers: true });
+    assert.deepEqual(answer.body.data.license.features, { maxUsers: 3, maxBranches: 1, maxProducts: 5000, maxPcs: 1, customers: true });
   });
 });
 
@@ -303,7 +303,7 @@ describe('verify', () => {
     assert.equal(answer.body.success, true);
     assert.equal(answer.body.message, 'License is valid');
     assert.equal(answer.body.data.valid, true);
-    assert.deepEqual(answer.body.data.license.features, { maxUsers: 5, maxBranches: 1, maxProducts: -1, customers: true, backupRestore: true });
+    assert.deepEqual(answer.body.data.license.features, { maxUsers: 5, maxBranches: 1, maxProducts: -1, maxPcs: -1, customers: true, backupRestore: true });
     assert.equal(answer.body.data.license.tierCode, 'GOLD_TIER');
     assert.equal(answer.body.data.license.status, 'ACTIVE');
     assert.equal(answer.body.data.pharmacy, null);

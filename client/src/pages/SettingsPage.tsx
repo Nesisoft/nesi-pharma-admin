@@ -134,6 +134,7 @@ export default function SettingsPage() {
         "maxUsers": 3,
         "maxBranches": 1,
         "maxProducts": 5000,
+        "maxPcs": 1,
         "barcodeScanning": true,
         "inventoryReports": false,
         ...
@@ -196,6 +197,8 @@ export default function SettingsPage() {
         "maxUsers": 10,
         "maxBranches": 3,
         "maxProducts": -1,
+        "maxPcs": 3,
+        "multiPc": true,
         "suppliers": true,
         "purchaseOrders": true,
         "customers": true,
@@ -272,6 +275,7 @@ export default function SettingsPage() {
       "maxUsers": 1,
       "maxBranches": 1,
       "maxProducts": 500,
+      "maxPcs": 1,
       "durationDays": 365,
       "maxActivations": 1
     },
@@ -286,6 +290,7 @@ export default function SettingsPage() {
       "maxUsers": 3,
       "maxBranches": 1,
       "maxProducts": 5000,
+      "maxPcs": 1,
       ...
     },
     ...

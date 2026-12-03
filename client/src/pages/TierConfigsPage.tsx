@@ -16,6 +16,7 @@ import {
   ClockIcon,
   BuildingStorefrontIcon,
   ComputerDesktopIcon,
+  WifiIcon,
   PuzzlePieceIcon,
   PlusIcon,
   TrashIcon,
@@ -48,6 +49,7 @@ interface TierConfig {
   maxTransactions: number | null;
   maxBranches: number | null;
   maxActivations: number | null;
+  maxPcs: number | null;
   isDefault: boolean;
   displayOrder: number;
   color: string | null;
@@ -73,6 +75,7 @@ interface CreateTierForm {
   maxProducts: number | null;
   maxBranches: number | null;
   maxActivations: number | null;
+  maxPcs: number | null;
   color: string;
 }
 
@@ -113,6 +116,7 @@ const initialCreateForm: CreateTierForm = {
   maxProducts: null,
   maxBranches: null,
   maxActivations: null,
+  maxPcs: null,
   color: '#3B82F6',
 };
 
@@ -263,6 +267,7 @@ export default function TierConfigsPage() {
       maxProducts: tier.maxProducts,
       maxBranches: tier.maxBranches,
       maxActivations: tier.maxActivations,
+      maxPcs: tier.maxPcs,
       color: tier.color,
       isActive: tier.isActive,
     });
@@ -645,6 +650,28 @@ export default function TierConfigsPage() {
                   )}
                 </div>
 
+                {/* PCs on the shop network (the main PC included): used with the multiPc feature */}
+                <div className="flex items-center justify-between text-sm">
+                  <div className="flex items-center gap-2" title="PCs on the shop network, the main PC included. Only plans with the Multi-PC (LAN) feature connect other PCs.">
+                    <WifiIcon className="h-4 w-4 text-gray-400" />
+                    <span className="text-gray-600">Max PCs (LAN)</span>
+                  </div>
+                  {editingTier === tier.code ? (
+                    <input
+                      type="number"
+                      value={editForm.maxPcs ?? ''}
+                      onChange={(e) => setEditForm({ ...editForm, maxPcs: e.target.value ? parseInt(e.target.value) : null })}
+                      className="input text-sm w-20"
+                      min={-1}
+                      placeholder="Unlimited"
+                    />
+                  ) : (
+                    <span className="font-medium">
+                      {tier.maxPcs === null || tier.maxPcs === -1 ? 'Unlimited' : tier.maxPcs}
+                    </span>
+                  )}
+                </div>
+
                 <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-2">
                     <CubeIcon className="h-4 w-4 text-gray-400" />
@@ -923,6 +950,18 @@ export default function TierConfigsPage() {
                         min={1}
                         placeholder="Unlimited"
                       />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700">Max PCs (LAN)</label>
+                      <input
+                        type="number"
+                        value={createForm.maxPcs ?? ''}
+                        onChange={(e) => setCreateForm({ ...createForm, maxPcs: e.target.value ? parseInt(e.target.value) : null })}
+                        className="input mt-1"
+                        min={1}
+                        placeholder="Unlimited"
+                      />
+                      <p className="mt-1 text-xs text-gray-500">The main PC included; used with the Multi-PC (LAN) feature</p>
                     </div>
                   </div>
 

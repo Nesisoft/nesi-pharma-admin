@@ -66,6 +66,12 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
   unlimited and is sent as `-1`). Keep the `/plans` response backward compatible:
   installed apps read it. Activation also sends `tierCode`, which the app stores as the
   licence's plan.
+- LAN (owner's decisions, 2026-12-03): the `multiPc` feature ("Multi-PC (LAN)", Professional
+  and Enterprise) lets other PCs in a pharmacy connect to its main PC, and the plan's
+  `maxPcs` limit (Tier Configs "Max PCs (LAN)") caps how many PCs, the main PC included.
+  It is not `maxActivations`, which counts licence activations: the PCs that connect don't
+  activate the licence. The landing page lists neither until the desktop app ships LAN
+  (`APP_FEATURE_KEYS` in `client/src/landing/site.ts`).
 - Branch names describe the change: `feat/...`, `fix/...`, `chore/...`, `docs/...`.
 
 ## Working agreements (the owner's rules - follow them on every machine)
