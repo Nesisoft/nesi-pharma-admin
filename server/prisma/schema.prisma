@@ -235,7 +235,7 @@ model Feature {
   key             String    @unique  // e.g., "customers", "prescriptions"
   name            String             // Display name e.g., "Customer Management"
   description     String?
-  category        String    @default("general") // For grouping: "core", "inventory", "sales", "reports", etc.
+  category        String    @default("general") // A FeatureCategory's key: "sales", "inventory", "system", ...
 
   isActive        Boolean   @default(true)
   archivedAt      DateTime? // Soft delete
@@ -246,6 +246,24 @@ model Feature {
   tierFeatures    TierFeature[]
 
   @@map("features")
+}
+
+// ==================== FEATURE CATEGORIES ====================
+
+// The categories a feature can be in (Features > Categories). Features keep the
+// key in `category`; installed desktop apps and the landing page group plan
+// features by it, so a key never changes once created.
+model FeatureCategory {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  name        String
+  description String?
+  color       String   @default("gray") // one of CATEGORY_COLORS (server/src/utils/featureCategories.ts)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("feature_categories")
 }
 
 // ==================== TIER FEATURES (Join Table) ====================

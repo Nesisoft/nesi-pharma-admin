@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api, { getErrorMessage } from '@/lib/api';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
 import { useAuth } from '@/contexts/AuthContext';
+import { categoriesByKey, colorOf, useFeatureCategories } from '@/lib/featureCategories';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import {
@@ -90,21 +91,6 @@ const defaultColors = [
   { name: 'Indigo', value: '#6366F1' },
 ];
 
-const categoryColors: Record<string, string> = {
-  core: 'bg-blue-50 border-blue-200',
-  sales: 'bg-green-50 border-green-200',
-  inventory: 'bg-yellow-50 border-yellow-200',
-  reports: 'bg-purple-50 border-purple-200',
-  reporting: 'bg-purple-50 border-purple-200',
-  customers: 'bg-pink-50 border-pink-200',
-  suppliers: 'bg-orange-50 border-orange-200',
-  pharmacy: 'bg-teal-50 border-teal-200',
-  system: 'bg-slate-50 border-slate-200',
-  enterprise: 'bg-indigo-50 border-indigo-200',
-  support: 'bg-rose-50 border-rose-200',
-  general: 'bg-gray-50 border-gray-200',
-};
-
 const initialCreateForm: CreateTierForm = {
   code: '',
   name: '',
@@ -140,6 +126,9 @@ export default function TierConfigsPage() {
       return response.data.data;
     },
   });
+
+  // The feature categories, to group a plan's features by name and colour
+  const { data: categories } = useFeatureCategories();
 
   // Fetch features for a specific tier
   const { data: tierFeatures, isLoading: featuresLoading } = useQuery<TierFeaturesResponse>({
@@ -328,13 +317,17 @@ export default function TierConfigsPage() {
     }
   };
 
-  // Group features by category
-  const groupedFeatures = tierFeatures?.features?.reduce((acc, feature) => {
-    const category = feature.category || 'general';
-    if (!acc[category]) acc[category] = [];
-    acc[category].push(feature);
-    return acc;
-  }, {} as Record<string, Feature[]>);
+  // Group features by category, in the categories' order (Features > Categories)
+  const categoryByKey = categoriesByKey(categories);
+  const categoryOrder = new Map((categories || []).map((category, index) => [category.key, index]));
+  const groupedFeatures = Object.entries(
+    (tierFeatures?.features || []).reduce((acc, feature) => {
+      const category = feature.category || 'general';
+      if (!acc[category]) acc[category] = [];
+      acc[category].push(feature);
+      return acc;
+    }, {} as Record<string, Feature[]>)
+  ).sort(([a], [b]) => (categoryOrder.get(a) ?? 9999) - (categoryOrder.get(b) ?? 9999) || a.localeCompare(b));
 
   const getTierBorderColor = (tier: TierConfig) => {
     if (tier.color) {
@@ -1081,10 +1074,10 @@ export default function TierConfigsPage() {
                 ) : (
                   <div className="space-y-6">
                     {/* Features grouped by category */}
-                    {groupedFeatures && Object.entries(groupedFeatures).map(([category, features]) => (
-                      <div key={category} className={clsx('rounded-lg border p-4', categoryColors[category] || categoryColors.general)}>
-                        <h4 className="text-sm font-medium text-gray-900 capitalize mb-3">
-                          {category} Features
+                    {groupedFeatures.map(([category, features]) => (
+                      <div key={category} className={clsx('rounded-lg border p-4', colorOf(categoryByKey.get(category)?.color).panel)}>
+                        <h4 className="text-sm font-medium text-gray-900 mb-3">
+                          {categoryByKey.get(category)?.name ?? category}
                         </h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           {features.map((feature) => (

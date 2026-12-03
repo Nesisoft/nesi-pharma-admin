@@ -1,6 +1,7 @@
 import { PrismaClient, AdminRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import dotenv from 'dotenv';
+import { BUILT_IN_CATEGORIES } from '../src/utils/featureCategories';
 
 dotenv.config();
 
@@ -195,6 +196,12 @@ async function main() {
     console.log(`Created super admin user: ${adminEmail}`);
   } else {
     console.log(`Super admin already exists: ${adminEmail}`);
+  }
+
+  // Create the feature categories (Features > Categories); existing ones keep their names
+  console.log('Creating feature categories...');
+  for (const category of BUILT_IN_CATEGORIES) {
+    await prisma.featureCategory.upsert({ where: { key: category.key }, update: {}, create: category });
   }
 
   // Create features

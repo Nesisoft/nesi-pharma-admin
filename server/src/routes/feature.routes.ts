@@ -7,8 +7,7 @@ const router = Router();
 // All routes require authentication
 router.use(authenticate);
 
-// Get all feature categories
-router.get('/categories', featureController.getFeatureCategories);
+// The categories are /api/feature-categories (featureCategory.routes.ts)
 
 // Get all features
 router.get('/', featureController.getFeatures);
