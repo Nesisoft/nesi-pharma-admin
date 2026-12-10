@@ -148,3 +148,24 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
     (`ACTIVATION_OTHER_DEVICE`): a copy of a pharmacy's data on another PC must be
     activated there. An activation without a device id takes the first one that asks.
   - `GET /plans` adds `freePlanToken`, the BASIC plan signed: the app's free plan.
+- The cloud (phase 5 step 2, owner's decisions 2026-12-10; `server/src/utils/cloudCommands.ts`,
+  `controllers/cloud.controller.ts`): this server, never the browser, sends the cloud
+  (nesi-pharma's `/api/v1/admin`) signed commands to list its pharmacies and PCs, make
+  invites, and suspend or allow a pharmacy there. The Cloud page and each pharmacy's Cloud
+  section read it live: the cloud's directory is the only record, nothing is copied here.
+  - Its own Ed25519 key pair, never the licence key: `cd server && npm run cloud:keygen --
+    <file outside the repos>`. `CLOUD_COMMAND_KEY` (the private key) and `CLOUD_URL`
+    (https, no path) go here; the public key goes in the cloud's `ADMIN_COMMAND_PUBLIC_KEYS`.
+    Both optional: unset, the pages say no cloud is set up; set but unusable stops the
+    server at start.
+  - Each command names the admin and is signed for its method, path and body; the cloud
+    refuses one more than 5 minutes from its clock, or seen before, and logs them all
+    (`npm run cloud:pharmacy -- commands` there). Changes are in the audit log here too.
+  - The cloud's 401, 403 and 503 reach the browser as 502 `CLOUD_REFUSED`: a 401 would
+    sign the admin out (`client/src/lib/api.ts`).
+  - An invite is for one of the pharmacy's licences whose plan has `cloudSync`; the cloud
+    lets only that licence's main PC join with it, and one cloud pharmacy per pharmacy here.
+    The code is shown once and never kept or logged here.
+  - Suspending a pharmacy here doesn't touch the cloud: "Suspend on the Cloud" is its own
+    action. Adding a pharmacy from a backup and updating the databases stay on the cloud's
+    command line.

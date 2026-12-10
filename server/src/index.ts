@@ -1,6 +1,7 @@
 import app from './app';
 import config from './config';
 import { signingKey } from './utils/licenceToken';
+import { cloudLink } from './utils/cloudCommands';
 
 // A LICENSE_SIGNING_KEY that is set but can't be read: refuse to start rather
 // than answer every licence check without a signed licence
@@ -9,6 +10,15 @@ try {
   if (key) console.log(`Licence signing key ${key.kid} loaded`);
 } catch (error) {
   console.error('LICENSE_SIGNING_KEY is not a usable Ed25519 private key:', (error as Error).message);
+  process.exit(1);
+}
+
+// The same for the cloud's link: set, it must work (unset: no cloud yet)
+try {
+  const link = cloudLink();
+  if (link) console.log(`Cloud link to ${link.url} with command key ${link.kid}`);
+} catch (error) {
+  console.error('CLOUD_URL or CLOUD_COMMAND_KEY can\'t be used:', (error as Error).message);
   process.exit(1);
 }
 

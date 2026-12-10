@@ -19,6 +19,7 @@ import AuditLogsPage from '@/pages/AuditLogsPage';
 import SettingsPage from '@/pages/SettingsPage';
 import TierConfigsPage from '@/pages/TierConfigsPage';
 import FeaturesPage from '@/pages/FeaturesPage';
+import CloudPage from '@/pages/CloudPage';
 
 // Components
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
@@ -67,6 +68,7 @@ function App() {
         <Route path="admin-users" element={<AdminUsersPage />} />
         <Route path="tier-configs" element={<TierConfigsPage />} />
         <Route path="features" element={<FeaturesPage />} />
+        <Route path="cloud" element={<CloudPage />} />
         <Route path="audit-logs" element={<AuditLogsPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

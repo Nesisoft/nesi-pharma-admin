@@ -7,6 +7,7 @@ import { format } from 'date-fns';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { licenceStatusColors, licenceStatusLabels } from '@/lib/licence';
+import PharmacyCloudSection from '@/components/cloud/PharmacyCloudSection';
 import {
   ArrowLeftIcon,
   PencilIcon,
@@ -162,6 +163,8 @@ export default function PharmacyDetailPage() {
               )}
             </div>
           </div>
+
+          <PharmacyCloudSection pharmacyId={pharmacy.id} />
         </div>
 
         <div className="space-y-6">
