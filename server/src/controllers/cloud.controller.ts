@@ -8,7 +8,9 @@
  * Support staff look; Admins make invites and suspend or allow a pharmacy on
  * the cloud (routes/cloud.routes.ts, routes/pharmacy.routes.ts). Suspending
  * a pharmacy here (its licences) doesn't touch the cloud: "Suspend on the
- * cloud" is its own action.
+ * cloud" is its own action. Admins also free a PC (phase 5 step 3): its token
+ * stops working and its branches have no PC, so a new PC can be set up for
+ * each.
  */
 import { Request, Response } from 'express';
 import { AuditAction } from '@prisma/client';
@@ -132,6 +134,27 @@ export const suspendCloudPharmacy = setCloudStatus('suspend');
 /** POST /api/cloud/pharmacies/:code/activate */
 export const activateCloudPharmacy = setCloudStatus('activate');
 
+/**
+ * POST /api/cloud/pharmacies/:code/pcs/:id/free: the PC's token stops working
+ * at once and its branches have no PC (any PC, the main PC too). What it never
+ * sent stays on it.
+ */
+export async function freeCloudPc(req: Request, res: Response): Promise<void> {
+  try {
+    const code = encodeURIComponent(req.params.code);
+    const { pc, branches } = await cloudCommand('POST', `/pharmacies/${code}/pcs/${encodeURIComponent(req.params.id)}/free`, { admin: adminOf(req) });
+    const names = branches.map((branch: any) => branch.name || 'a removed branch').join(', ');
+    await audit(req, AuditAction.REVOKE, 'CloudPc', pc.id, `Freed the PC ${pc.name || pc.deviceId} of ${req.params.code} on the cloud${names ? ` (${names})` : ''}`, {
+      pharmacyCode: req.params.code,
+      deviceId: pc.deviceId,
+      branches: branches.map((branch: any) => branch.id),
+    });
+    sendSuccess(res, { pc, branches }, 'The PC is freed');
+  } catch (error) {
+    failed(res, error, 'Freeing a PC on the cloud');
+  }
+}
+
 // The pharmacy's licences that can join the cloud: not revoked, and a plan with Cloud Sync
 async function licencesFor(pharmacyId: string) {
   const licences = await prisma.license.findMany({
@@ -251,6 +274,7 @@ export default {
   getCloudPharmacy,
   suspendCloudPharmacy,
   activateCloudPharmacy,
+  freeCloudPc,
   getPharmacyCloud,
   getPharmacyCodeCheck,
   makeCloudInvite,

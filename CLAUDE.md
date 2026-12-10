@@ -169,3 +169,10 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
   - Suspending a pharmacy here doesn't touch the cloud: "Suspend on the Cloud" is its own
     action. Adding a pharmacy from a backup and updating the databases stay on the cloud's
     command line.
+  - Freeing a PC (phase 5 step 3, Admins, `POST /api/cloud/pharmacies/:code/pcs/:id/free`,
+    audit REVOKE `CloudPc`): any PC, the main PC too. Its token stops working at once and its
+    branches have no PC (a new PC is set up from the cloud's Settings > Branches). Each PC
+    shows its state (`pcState` in `client/src/lib/cloud.ts`): syncing, stopped and why (a
+    PC stopped because its data was restored says so hourly), freed by whom, or replaced by a
+    new join. The cloud of nesi-pharma's PR for freeing must be deployed before this page's
+    Free button works (an older cloud answers 404).

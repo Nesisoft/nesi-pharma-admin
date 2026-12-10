@@ -33,6 +33,14 @@
     @apply bg-green-600 text-white hover:bg-green-700 focus:ring-green-500;
   }
 
+  .btn-warning {
+    @apply bg-amber-500 text-white hover:bg-amber-600 focus:ring-amber-500;
+  }
+
+  .btn-sm {
+    @apply px-3 py-1 text-xs;
+  }
+
   .input {
     @apply block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 text-sm;
   }
@@ -120,6 +128,11 @@
 
 .table td {
   @apply px-6 py-4 whitespace-nowrap text-sm text-gray-900;
+}
+
+/* A row that no longer counts (a freed PC): .table td sets its own colour */
+.table tr.row-off td {
+  @apply text-gray-400;
 }
 
 .table tbody tr {

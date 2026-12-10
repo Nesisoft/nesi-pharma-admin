@@ -155,7 +155,13 @@ export default function PharmacyCloudSection({ pharmacyId }: { pharmacyId: strin
                       </span>
                     </dd>
                   </div>
-                  <div><dt className="text-gray-500">PCs syncing</dt><dd className="mt-1">{section.onCloud.pcs.count}</dd></div>
+                  <div>
+                    <dt className="text-gray-500">PCs</dt>
+                    <dd className="mt-1">
+                      {section.onCloud.pcs.count}
+                      {section.onCloud.pcs.stopped ? <span className="ml-1 text-red-600">({section.onCloud.pcs.stopped} stopped)</span> : null}
+                    </dd>
+                  </div>
                   <div><dt className="text-gray-500">Last seen</dt><dd className="mt-1">{seenText(section.onCloud.pcs.lastSeenAt)}</dd></div>
                 </dl>
                 {section.onCloud.update && !section.onCloud.update.ok && (
