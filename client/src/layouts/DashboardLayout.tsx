@@ -14,6 +14,7 @@ import {
   ChevronDownIcon,
   SparklesIcon,
   PuzzlePieceIcon,
+  CloudIcon,
 } from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
@@ -25,6 +26,7 @@ const navigation = [
   { name: 'License Tiers', href: '/tier-configs', icon: SparklesIcon },
   { name: 'Features', href: '/features', icon: PuzzlePieceIcon },
   { name: 'Pharmacies', href: '/pharmacies', icon: BuildingStorefrontIcon },
+  { name: 'Cloud', href: '/cloud', icon: CloudIcon },
   { name: 'Admin Users', href: '/admin-users', icon: UsersIcon },
   { name: 'Audit Logs', href: '/audit-logs', icon: ClipboardDocumentListIcon },
   { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },

@@ -9,6 +9,7 @@ import auditLogRoutes from './auditLog.routes';
 import tierConfigRoutes from './tierConfig.routes';
 import featureRoutes from './feature.routes';
 import featureCategoryRoutes from './featureCategory.routes';
+import cloudRoutes from './cloud.routes';
 
 const router = Router();
 
@@ -39,6 +40,7 @@ router.get('/', (_, res) => {
       'tier-configs': '/api/tier-configs',
       features: '/api/features',
       'feature-categories': '/api/feature-categories',
+      cloud: '/api/cloud',
     },
   });
 });
@@ -72,5 +74,8 @@ router.use('/features', featureRoutes);
 
 // Feature categories (Features > Categories)
 router.use('/feature-categories', featureCategoryRoutes);
+
+// The cloud's pharmacies, through signed commands (utils/cloudCommands.ts)
+router.use('/cloud', cloudRoutes);
 
 export default router;

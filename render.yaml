@@ -38,6 +38,13 @@ services:
       # the public key built into them.
       - key: LICENSE_SIGNING_KEY
         sync: false
+      # The cloud (phase 5): its address (https://..., no path) and this server's own key
+      # for commands to it (npm run cloud:keygen in server/; never the licence key). Both
+      # optional: without them the Cloud pages say no cloud is set up.
+      - key: CLOUD_URL
+        sync: false
+      - key: CLOUD_COMMAND_KEY
+        sync: false
       - key: CORS_ORIGIN
         value: https://adurofie.nesisoft.com
       # Vercel + Render's load balancer: see GET /api/health
