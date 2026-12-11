@@ -182,6 +182,30 @@ describe('Commands to the cloud', () => {
     assert.equal(entry.adminUserId, 'admin-1');
   });
 
+  test('frees a PC on the cloud, in the audit log; the cloud\'s refusal passes on', async () => {
+    answer = () =>
+      ok({
+        pc: { id: 'pc-1', deviceId: 'device-abc', name: 'FRONT-DESK', branchIds: ['b-1'], revokedAt: '2026-12-10T12:00:00.000Z', revokedBy: 'admin@adurofie.test', stopped: null },
+        branches: [{ id: 'b-1', name: 'Takoradi', code: 'TAK' }],
+      });
+    const freed = await call(cloud.freeCloudPc, { user: ADMIN_USER, params: { code: 'kofi', id: 'pc-1' } });
+    assert.equal(freed.status, 200, JSON.stringify(freed.body));
+    assert.equal(freed.body.data.pc.revokedBy, 'admin@adurofie.test');
+    assert.equal(seen[0].method, 'POST');
+    assert.equal(seen[0].path, '/api/v1/admin/pharmacies/kofi/pcs/pc-1/free');
+    const [entry] = db.table('auditLog');
+    assert.equal(entry.action, 'REVOKE');
+    assert.equal(entry.entityType, 'CloudPc');
+    assert.equal(entry.entityId, 'pc-1');
+    assert.match(entry.description, /FRONT-DESK of kofi.*Takoradi/);
+
+    answer = () => refusal(404, 'PC_NOT_FOUND', 'This pharmacy has no such PC on the cloud.');
+    const missing = await call(cloud.freeCloudPc, { user: ADMIN_USER, params: { code: 'kofi', id: 'nothing' } });
+    assert.equal(missing.status, 404);
+    assert.equal(missing.body.code, 'PC_NOT_FOUND');
+    assert.equal(db.table('auditLog').length, 1, 'nothing more in the audit log');
+  });
+
   test("makes an invite for one of the pharmacy's licences whose plan has Cloud Sync; the code is never kept", async () => {
     seedPlan('ENTERPRISE', { cloudSync: true, customers: true });
     seedPlan('GOLD_TIER', { cloudSync: false, customers: true });
