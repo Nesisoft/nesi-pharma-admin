@@ -51,8 +51,8 @@ export const config = {
   },
 
   // How many proxies sit in front of the server, so req.ip (rate limits, audit
-  // logs) is the visitor's address: 4 on Render behind adurofie.nesisoft.com
-  // (render.yaml), 0 or 1 locally. GET /api/health shows the result.
+  // logs) is the visitor's address: 0 or 1 locally; on Render see README, Hosting.
+  // GET /api/health shows the result.
   trustProxy: Math.max(0, parseInt(process.env.TRUST_PROXY || '1', 10) || 0),
 };
 
