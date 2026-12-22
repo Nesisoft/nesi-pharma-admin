@@ -47,9 +47,11 @@ services:
         sync: false
       - key: CORS_ORIGIN
         value: https://adurofie.nesisoft.com
-      # Vercel + Render's load balancer: see GET /api/health
+      # From the server outwards: two of Render's own, Cloudflare (in front of every Render
+      # service) and Vercel. After a change, GET /api/health through adurofie.nesisoft.com
+      # must show your own public address
       - key: TRUST_PROXY
-        value: "2"
+        value: "4"
       # The first super admin, created by the seed on a new database
       - key: ADMIN_EMAIL
         sync: false

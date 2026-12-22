@@ -5,6 +5,8 @@ export interface JWTPayload {
   userId: string;
   email: string;
   role: string;
+  /** The user's AdminUser.tokenVersion when signed: a token with an older one is refused */
+  tokenVersion: number;
 }
 
 export interface TokenPair {

@@ -55,11 +55,18 @@ export async function authenticate(
         firstName: true,
         lastName: true,
         isActive: true,
+        tokenVersion: true,
       },
     });
 
     if (!user || !user.isActive) {
       sendUnauthorized(res, 'User not found or inactive');
+      return;
+    }
+
+    // Signed out, or the password changed, since this token was made
+    if (decoded.tokenVersion !== user.tokenVersion) {
+      sendUnauthorized(res, 'Your session has ended. Sign in again.');
       return;
     }
 

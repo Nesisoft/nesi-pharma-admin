@@ -109,12 +109,22 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
 - `server/prisma/migrations/` is in `.gitignore`, so environments are built with
   `db push` and schema changes are not versioned. Commit migrations before the next
   schema change.
-- Admin JWTs live in `localStorage` with a 7-day lifetime.
+- Admin JWTs live in `localStorage`: an access token (15 minutes, `JWT_EXPIRES_IN`) and a
+  refresh token (30 days). Both carry the admin's `tokenVersion` (`AdminUser`), checked on
+  every request and refresh; raising it ends all of that admin's sign-ins. Sign-out, a
+  password change (which answers new tokens for the one who made it), Reset Password and
+  switching an account off raise it: a new way to change a password must too.
+- Wrong passwords (`server/src/utils/signInLockout.ts`) are counted on the admin's row, not
+  per address, and BEFORE the password is checked, under the row's lock, so tries sent
+  together can't pass the lock. Anything new that checks an admin's password calls
+  `countPasswordAttempt` first and writes `CLEAR_LOCKOUT` once it is right.
 - Never run `npm run db:seed` on a database in use: it rewrites the tiers and features and
   resets which features each plan includes, undoing Tier Configs edits. In production it
   refuses to run without `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the defaults are public).
 - `TRUST_PROXY` (hops in front of the server) decides `req.ip` for the rate limiters and
-  audit logs: 2 behind Vercel + Render. Check it with `GET /api/health`, which returns `ip`.
+  audit logs: 4 behind Vercel, Cloudflare and Render's two. Check it with `GET /api/health`,
+  which returns `ip`. Per address in 15 minutes: 1000 requests (`RATE_LIMIT_MAX_REQUESTS`)
+  and 20 failed sign-ins (`RATE_LIMIT_MAX_FAILED_SIGN_INS`).
 - The landing page's plans list only features in `APP_FEATURE_KEYS`
   (`client/src/landing/site.ts`), a copy of the desktop app's list: update both together.
 - Render's free plan sleeps after 15 minutes idle and takes about a minute to wake; the

@@ -36,7 +36,7 @@ function tokenFor(role: 'SUPER_ADMIN' | 'ADMIN' | 'SUPPORT') {
     lastName: 'User',
     role,
   });
-  return generateAccessToken({ userId: user.id, email: user.email, role });
+  return generateAccessToken({ userId: user.id, email: user.email, role, tokenVersion: 0 });
 }
 
 async function post(path: string, body: unknown, token?: string) {
