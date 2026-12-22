@@ -39,13 +39,17 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
 
 - https://adurofie.nesisoft.com is the Vercel project with Root Directory `client`
   (`client/vercel.json`). It rewrites `/api/*` to the Render server
-  (`https://nesisoft-pharma-api.onrender.com`, Blueprint `render.yaml`, `rootDir: server`),
-  with caching off. The site and the desktop app only ever use adurofie.nesisoft.com, so
+  (`https://nesisoft-pharma-api.onrender.com`, the web service "adurofie", root directory
+  `server`), with caching off. The site and the desktop app only ever use adurofie.nesisoft.com, so
   moving the server means changing that one rewrite. Installed desktop apps keep the
   address they were built with, so keep this domain stable: the earlier
   https://pharma.nesisoft.com was retired on 2026-11-29 (owner's decision), and desktop
   builds before 1.5.0, which still call it, can't reach the licence server until updated.
   The database is Supabase (session pooler URL, IPv4). There is no Redis.
+- The live server's environment variables are set by hand in Render's dashboard; nothing in
+  the repository sets them (README, Hosting). A PR that needs a new or changed one says so,
+  and the owner sets it there and deploys. A default in `server/src/config/index.ts` reaches
+  the live server only while the variable isn't set there.
 - Render's build runs `prisma db push` against production and then
   `prisma/seed-if-empty.ts` (seeds only a database without admin users).
 
@@ -122,9 +126,9 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
   resets which features each plan includes, undoing Tier Configs edits. In production it
   refuses to run without `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the defaults are public).
 - `TRUST_PROXY` (hops in front of the server) decides `req.ip` for the rate limiters and
-  audit logs: 4 behind Vercel, Cloudflare and Render's two. Check it with `GET /api/health`,
-  which returns `ip`. Per address in 15 minutes: 1000 requests (`RATE_LIMIT_MAX_REQUESTS`)
-  and 20 failed sign-ins (`RATE_LIMIT_MAX_FAILED_SIGN_INS`).
+  audit logs: Vercel, Cloudflare and Render's own. Check it with `GET /api/health` through
+  the site, which returns `ip`: the lowest number that shows your own address. Per address
+  in 15 minutes: 1000 requests (`RATE_LIMIT_MAX_REQUESTS`) and 20 failed sign-ins (`RATE_LIMIT_MAX_FAILED_SIGN_INS`).
 - The landing page's plans list only features in `APP_FEATURE_KEYS`
   (`client/src/landing/site.ts`), a copy of the desktop app's list: update both together.
 - Render's free plan sleeps after 15 minutes idle and takes about a minute to wake; the

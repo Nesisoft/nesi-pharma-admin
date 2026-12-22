@@ -5,7 +5,7 @@ keys, configure licence tiers and the features they unlock, register pharmacies,
 Nesisoft staff accounts, and review the audit log. The desktop app (`nesi-pharma`)
 activates and verifies its licence against this platform's public API.
 
-- `server/` - Express + TypeScript + Prisma (PostgreSQL). Runs on Render (`render.yaml`),
+- `server/` - Express + TypeScript + Prisma (PostgreSQL). Runs on Render,
   with the database on Supabase. (`server/vercel.json` and `server/api/` are an unused
   serverless entry.)
 - `client/` - React + TypeScript + Vite + Tailwind + React Query, on Vercel at
@@ -59,25 +59,48 @@ works over IPv4, which Render needs; the direct `db.<ref>.supabase.co` host is I
 
 ### Server (Render)
 
-New > Blueprint > this repository: Render reads `render.yaml` (free web service,
-`rootDir: server`). Enter the values it asks for:
+The live server is the web service **adurofie** on Render
+(`https://nesisoft-pharma-api.onrender.com`), deployed on every push to `main`. Its settings
+are changed by hand in Render's dashboard (Environment, then save **and deploy**): nothing in
+this repository sets them. There was a `render.yaml` Blueprint until 2026-12-22; it made a
+second service and never reached the live one.
+
+To set up the server again: New > Web Service > this repository, on the free plan, in the
+region closest to the Supabase project (Frankfurt for `eu-central-1`), with
+
+| Setting | Value |
+|---|---|
+| Root Directory | `server` |
+| Build Command | `npm ci && npm run build && npx prisma db push --skip-generate && npm run db:seed-if-empty` |
+| Start Command | `npm start` |
+| Health Check Path | `/api/health` |
+
+and these environment variables (copy the secrets from the old service, never make new ones
+for a database in use):
 
 | Variable | Value |
 |---|---|
+| `NODE_VERSION`, `NODE_ENV` | `22`, `production` |
 | `DATABASE_URL` | the Supabase session pooler string, with the database password |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET` | two long random values |
+| `LICENSE_SECRET_KEY` | a long random value |
+| `LICENSE_SIGNING_KEY` | the private key that signs licences (`npm run licence:keygen` in `server/`); installed apps trust only its public half |
+| `CORS_ORIGIN` | `https://adurofie.nesisoft.com` |
+| `TRUST_PROXY` | see below |
+| `CLOUD_URL`, `CLOUD_COMMAND_KEY` | optional: the cloud's address and this server's key for commands to it (`npm run cloud:keygen`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | the first super admin, created on a new database |
 
-It generates `JWT_SECRET`, `JWT_REFRESH_SECRET` and `LICENSE_SECRET_KEY` and sets the
-rest. Each deploy builds the server, applies the schema with `prisma db push`, and seeds
+Each deploy builds the server, applies the schema with `prisma db push`, and seeds
 the database only if it has no admin user yet (`prisma/seed-if-empty.ts`). Change the
 admin password after the first sign-in.
 
 - The server refuses to start in production without `JWT_SECRET` and `JWT_REFRESH_SECRET`.
 - Keep `LICENSE_SECRET_KEY` stable: it signs the checksum of every licence key, so
   changing it invalidates keys already issued.
-- `TRUST_PROXY` is the number of proxies in front of the server (4: Vercel, Cloudflare and
-  two of Render's own). `GET /api/health` returns `ip`; through adurofie.nesisoft.com it
-  must be your own public IP, or rate limits would count all visitors together.
+- `TRUST_PROXY` is the number of proxies in front of the server: Vercel, Cloudflare (in
+  front of every Render service) and Render's own. `GET /api/health` returns `ip`; through
+  adurofie.nesisoft.com it must be your own public IP, or rate limits would count all
+  visitors together. Use the lowest number that shows it.
 - 5 wrong passwords in a row lock an admin account for 5 minutes, then 10, 20, 40 and 60.
   A super admin's Reset Password on the Admin Users page unlocks it at once.
 - Signing out, changing a password and Reset Password end all of that admin's sign-ins, on
