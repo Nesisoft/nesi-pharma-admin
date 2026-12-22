@@ -9,6 +9,7 @@ import {
   sendNotFound,
   sendForbidden,
 } from '../utils/apiResponse';
+import { CLEAR_LOCKOUT } from '../utils/signInLockout';
 
 /**
  * Get all admin users with pagination
@@ -228,7 +229,11 @@ export async function updateAdminUser(req: Request, res: Response): Promise<void
 
     const user = await prisma.adminUser.update({
       where: { id },
-      data: updateData,
+      data: {
+        ...updateData,
+        // Switched off: sign-ins from before must not work again if it is switched back on
+        ...(updateData.isActive === false && { tokenVersion: { increment: 1 } }),
+      },
       select: {
         id: true,
         email: true,
@@ -297,7 +302,8 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
 
     await prisma.adminUser.update({
       where: { id },
-      data: { password: hashedPassword },
+      // Ends every sign-in made with the old password, and a lock
+      data: { password: hashedPassword, tokenVersion: { increment: 1 }, ...CLEAR_LOCKOUT },
     });
 
     // Create audit log

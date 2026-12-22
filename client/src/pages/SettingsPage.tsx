@@ -18,7 +18,14 @@ export default function SettingsPage() {
 
   const passwordMutation = useMutation({
     mutationFn: async (data: { currentPassword: string; newPassword: string }) => api.post('/auth/change-password', data),
-    onSuccess: () => { toast.success('Password changed'); setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' }); },
+    onSuccess: (response) => {
+      // The change ended every sign-in, this one too: go on with the new tokens
+      const { accessToken, refreshToken } = response.data.data;
+      localStorage.setItem('accessToken', accessToken);
+      localStorage.setItem('refreshToken', refreshToken);
+      toast.success('Password changed. Other devices are signed out.');
+      setPasswords({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 

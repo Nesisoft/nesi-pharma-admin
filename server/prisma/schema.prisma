@@ -67,6 +67,11 @@ model AdminUser {
   role          AdminRole @default(ADMIN)
   isActive      Boolean   @default(true)
   lastLogin     DateTime?
+  // Wrong passwords in a row and the lock they lead to (utils/signInLockout.ts)
+  failedSignIns Int       @default(0)
+  lockedUntil   DateTime?
+  // Every token carries it; raising it ends all of this user's sign-ins
+  tokenVersion  Int       @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

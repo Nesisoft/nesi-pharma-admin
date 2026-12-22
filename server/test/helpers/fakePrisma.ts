@@ -112,7 +112,7 @@ const DEFAULTS: Record<string, () => Row> = {
     status: 'PENDING',
   }),
   auditLog: () => ({ entityId: null, adminUserId: null, previousValue: null, newValue: null, description: null, ipAddress: null, userAgent: null }),
-  adminUser: () => ({ role: 'ADMIN', isActive: true, lastLogin: null }),
+  adminUser: () => ({ role: 'ADMIN', isActive: true, lastLogin: null, failedSignIns: 0, lockedUntil: null, tokenVersion: 0 }),
 };
 const TIMESTAMPED = new Set(['license', 'licenseTierConfig', 'tierFeature', 'feature', 'featureCategory', 'pharmacy', 'adminUser']);
 
@@ -391,6 +391,11 @@ const ACTIONS: Record<string, (model: string, args: Args) => any> = {
   findUnique: (model, args) => {
     const row = findOne(model, args.where);
     return row ? shape(model, row, args) : null;
+  },
+  findUniqueOrThrow: (model, args) => {
+    const row = findOne(model, args.where);
+    if (!row) throw Object.assign(new Error('No record was found.'), { code: 'P2025' });
+    return shape(model, row, args);
   },
   findFirst: (model, args) => {
     const rows = sortRows(db.table(model).filter((r) => matchWhere(model, r, args.where)), args.orderBy);

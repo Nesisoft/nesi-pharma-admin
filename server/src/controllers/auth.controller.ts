@@ -1,13 +1,48 @@
 import { Request, Response } from 'express';
+import { randomUUID } from 'crypto';
 import bcrypt from 'bcryptjs';
 import prisma from '../lib/prisma';
-import { generateTokenPair, verifyRefreshToken } from '../utils/jwt';
+import { JWTPayload, generateTokenPair, verifyRefreshToken } from '../utils/jwt';
 import {
   sendSuccess,
   sendError,
   sendUnauthorized,
 } from '../utils/apiResponse';
-import { AuditAction } from '@prisma/client';
+import {
+  CLEAR_LOCKOUT,
+  PasswordAttempt,
+  countPasswordAttempt,
+  lockedMessage,
+} from '../utils/signInLockout';
+import { AdminUser, AuditAction } from '@prisma/client';
+
+const WRONG_SIGN_IN = 'Invalid email or password';
+
+// Compared with when no admin has the email, so the answer takes as long as for one who does
+const nobodysHash = bcrypt.hash(randomUUID(), 12);
+
+const tokensFor = (user: Pick<AdminUser, 'id' | 'email' | 'role' | 'tokenVersion'>) =>
+  generateTokenPair({
+    userId: user.id,
+    email: user.email,
+    role: user.role,
+    tokenVersion: user.tokenVersion,
+  });
+
+/** Audit entry for a wrong password: who was tried, not by whom (nobody is signed in) */
+async function auditWrongPassword(req: Request, user: AdminUser, attempt: PasswordAttempt, what: string) {
+  const locked = attempt.locksFor > 0 ? `; locked for ${attempt.locksFor} minutes` : '';
+  await prisma.auditLog.create({
+    data: {
+      action: AuditAction.LOGIN,
+      entityType: 'AdminUser',
+      entityId: user.id,
+      description: `${what} for ${user.email} (${attempt.failures} in a row${locked})`,
+      ipAddress: req.ip,
+      userAgent: req.headers['user-agent'],
+    },
+  });
+}
 
 /**
  * Admin login
@@ -16,44 +51,49 @@ export async function login(req: Request, res: Response): Promise<void> {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       sendError(res, 'Email and password are required', 400);
       return;
     }
 
     // Find user by email
     const user = await prisma.adminUser.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { email: email.trim().toLowerCase() },
     });
 
     if (!user) {
-      sendUnauthorized(res, 'Invalid email or password');
+      await bcrypt.compare(password, await nobodysHash);
+      sendUnauthorized(res, WRONG_SIGN_IN);
       return;
     }
 
-    if (!user.isActive) {
-      sendUnauthorized(res, 'Account is disabled');
+    const attempt = await countPasswordAttempt(user.id);
+    if (attempt.lockedFor > 0) {
+      sendError(res, lockedMessage(attempt.lockedFor), 429);
       return;
     }
 
     // Verify password
     const isPasswordValid = await bcrypt.compare(password, user.password);
     if (!isPasswordValid) {
-      sendUnauthorized(res, 'Invalid email or password');
+      await auditWrongPassword(req, user, attempt, 'Failed sign-in');
+      sendUnauthorized(res, WRONG_SIGN_IN);
+      return;
+    }
+
+    // Said only to someone who knows the password
+    if (!user.isActive) {
+      sendUnauthorized(res, 'Account is disabled');
       return;
     }
 
     // Generate tokens
-    const tokens = generateTokenPair({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    });
+    const tokens = tokensFor(user);
 
     // Update last login
     await prisma.adminUser.update({
       where: { id: user.id },
-      data: { lastLogin: new Date() },
+      data: { lastLogin: new Date(), ...CLEAR_LOCKOUT },
     });
 
     // Create audit log
@@ -115,14 +155,13 @@ export async function refreshToken(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Generate new tokens
-    const tokens = generateTokenPair({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    });
+    // Signed out, or the password changed, since this token was made
+    if (decoded.tokenVersion !== user.tokenVersion) {
+      sendUnauthorized(res, 'Your session has ended. Sign in again.');
+      return;
+    }
 
-    sendSuccess(res, tokens, 'Token refreshed');
+    sendSuccess(res, tokensFor(user), 'Token refreshed');
   } catch (error) {
     console.error('Refresh token error:', error);
     sendError(res, 'Token refresh failed', 500);
@@ -199,7 +238,8 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
 }
 
 /**
- * Change password
+ * Change password: ends every sign-in this admin has, on any device, and
+ * answers new tokens for the one that made the change
  */
 export async function changePassword(req: Request, res: Response): Promise<void> {
   try {
@@ -210,7 +250,12 @@ export async function changePassword(req: Request, res: Response): Promise<void>
 
     const { currentPassword, newPassword } = req.body;
 
-    if (!currentPassword || !newPassword) {
+    if (
+      typeof currentPassword !== 'string' ||
+      typeof newPassword !== 'string' ||
+      !currentPassword ||
+      !newPassword
+    ) {
       sendError(res, 'Current password and new password are required', 400);
       return;
     }
@@ -230,9 +275,17 @@ export async function changePassword(req: Request, res: Response): Promise<void>
       return;
     }
 
+    // Counted like a sign-in: whoever holds a stolen session can't guess on here
+    const attempt = await countPasswordAttempt(user.id);
+    if (attempt.lockedFor > 0) {
+      sendError(res, lockedMessage(attempt.lockedFor), 429);
+      return;
+    }
+
     // Verify current password
     const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password);
     if (!isCurrentPasswordValid) {
+      await auditWrongPassword(req, user, attempt, 'Wrong current password');
       sendError(res, 'Current password is incorrect', 400);
       return;
     }
@@ -241,9 +294,9 @@ export async function changePassword(req: Request, res: Response): Promise<void>
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
     // Update password
-    await prisma.adminUser.update({
+    const updated = await prisma.adminUser.update({
       where: { id: req.user.id },
-      data: { password: hashedPassword },
+      data: { password: hashedPassword, tokenVersion: { increment: 1 }, ...CLEAR_LOCKOUT },
     });
 
     // Create audit log
@@ -259,7 +312,7 @@ export async function changePassword(req: Request, res: Response): Promise<void>
       },
     });
 
-    sendSuccess(res, null, 'Password changed successfully');
+    sendSuccess(res, tokensFor(updated), 'Password changed successfully');
   } catch (error) {
     console.error('Change password error:', error);
     sendError(res, 'Failed to change password', 500);
@@ -267,29 +320,46 @@ export async function changePassword(req: Request, res: Response): Promise<void>
 }
 
 /**
- * Logout (client should discard tokens)
+ * Logout: ends every sign-in this admin has, on any device. Takes the refresh
+ * token; one that has already ended (or none) leaves nothing to do.
  */
 export async function logout(req: Request, res: Response): Promise<void> {
   try {
-    if (req.user) {
-      // Create audit log
-      await prisma.auditLog.create({
-        data: {
-          action: AuditAction.LOGOUT,
-          entityType: 'AdminUser',
-          entityId: req.user.id,
-          adminUserId: req.user.id,
-          description: 'Admin user logged out',
-          ipAddress: req.ip,
-          userAgent: req.headers['user-agent'],
-        },
+    let decoded: JWTPayload | null = null;
+    try {
+      decoded = verifyRefreshToken(req.body.refreshToken);
+    } catch {
+      // Not a token of ours, or expired
+    }
+
+    if (decoded) {
+      // Only while the token is good: an old one must not sign the admin out again. (A token
+      // without a version is -1: Prisma would take undefined as "any version")
+      const ended = await prisma.adminUser.updateMany({
+        where: { id: decoded.userId, tokenVersion: decoded.tokenVersion ?? -1 },
+        data: { tokenVersion: { increment: 1 } },
       });
+
+      if (ended.count > 0) {
+        // Create audit log
+        await prisma.auditLog.create({
+          data: {
+            action: AuditAction.LOGOUT,
+            entityType: 'AdminUser',
+            entityId: decoded.userId,
+            adminUserId: decoded.userId,
+            description: 'Admin user logged out',
+            ipAddress: req.ip,
+            userAgent: req.headers['user-agent'],
+          },
+        });
+      }
     }
 
     sendSuccess(res, null, 'Logged out successfully');
   } catch (error) {
     console.error('Logout error:', error);
-    sendSuccess(res, null, 'Logged out');
+    sendError(res, 'Logout failed', 500);
   }
 }
 

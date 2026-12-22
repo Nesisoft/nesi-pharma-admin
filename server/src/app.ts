@@ -63,6 +63,22 @@ if (!process.env.VERCEL) {
 
   app.use('/api', limiter);
 
+  // Failed sign-ins only: a good one doesn't count
+  const signInLimiter = rateLimit({
+    windowMs: config.rateLimit.windowMs,
+    max: config.rateLimit.maxFailedSignIns,
+    skipSuccessfulRequests: true,
+    message: {
+      success: false,
+      error: 'Too many failed sign-ins, please try again later.',
+      code: 'RATE_LIMITED',
+    },
+    standardHeaders: false,
+    legacyHeaders: false,
+  });
+
+  app.use('/api/auth/login', signInLimiter);
+
   const publicLimiter = rateLimit({
     windowMs: 60 * 1000,
     max: 30,

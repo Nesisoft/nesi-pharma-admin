@@ -75,9 +75,13 @@ admin password after the first sign-in.
 - The server refuses to start in production without `JWT_SECRET` and `JWT_REFRESH_SECRET`.
 - Keep `LICENSE_SECRET_KEY` stable: it signs the checksum of every licence key, so
   changing it invalidates keys already issued.
-- `TRUST_PROXY` is the number of proxies in front of the server (2: Vercel and Render's
-  load balancer). `GET /api/health` returns `ip`; through adurofie.nesisoft.com it must be
-  your own public IP, or rate limits would count all visitors together.
+- `TRUST_PROXY` is the number of proxies in front of the server (4: Vercel, Cloudflare and
+  two of Render's own). `GET /api/health` returns `ip`; through adurofie.nesisoft.com it
+  must be your own public IP, or rate limits would count all visitors together.
+- 5 wrong passwords in a row lock an admin account for 5 minutes, then 10, 20, 40 and 60.
+  A super admin's Reset Password on the Admin Users page unlocks it at once.
+- Signing out, changing a password and Reset Password end all of that admin's sign-ins, on
+  every device.
 - On the free plan the server sleeps after 15 minutes without requests and takes about a
   minute to wake. Vercel waits up to 120 seconds, so the first request is slow, not lost.
 

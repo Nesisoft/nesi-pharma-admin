@@ -25,7 +25,8 @@ export const config = {
   // JWT
   jwt: {
     secret: process.env.JWT_SECRET || 'default-secret-change-me',
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    // Short: the site gets a new one with the refresh token by itself
+    expiresIn: process.env.JWT_EXPIRES_IN || '15m',
     refreshSecret: process.env.JWT_REFRESH_SECRET || 'default-refresh-secret',
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
   },
@@ -43,12 +44,15 @@ export const config = {
   // Rate Limiting
   rateLimit: {
     windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10),
-    maxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '100', 10),
+    // Per address: one admin's own pages, or every PC behind one shop's internet connection
+    maxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000', 10),
+    // Failed sign-ins per address in the same window (each account also locks by itself)
+    maxFailedSignIns: parseInt(process.env.RATE_LIMIT_MAX_FAILED_SIGN_INS || '20', 10),
   },
 
   // How many proxies sit in front of the server, so req.ip (rate limits, audit
-  // logs) is the visitor's address: 1 on Render, 2 when Vercel forwards
-  // adurofie.nesisoft.com/api to Render. GET /api/health shows the result.
+  // logs) is the visitor's address: 4 on Render behind adurofie.nesisoft.com
+  // (render.yaml), 0 or 1 locally. GET /api/health shows the result.
   trustProxy: Math.max(0, parseInt(process.env.TRUST_PROXY || '1', 10) || 0),
 };
 
