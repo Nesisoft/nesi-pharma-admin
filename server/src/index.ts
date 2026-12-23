@@ -2,6 +2,7 @@ import app from './app';
 import config from './config';
 import { signingKey } from './utils/licenceToken';
 import { cloudLink } from './utils/cloudCommands';
+import { startCheckHistoryCleanup } from './utils/checkHistory';
 
 // A LICENSE_SIGNING_KEY that is set but can't be read: refuse to start rather
 // than answer every licence check without a signed licence
@@ -33,6 +34,8 @@ const server = app.listen(config.port, () => {
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   `);
 });
+
+startCheckHistoryCleanup();
 
 // Graceful shutdown
 process.on('SIGTERM', () => {

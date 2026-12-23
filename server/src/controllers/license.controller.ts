@@ -27,6 +27,7 @@ import {
   statusAfterSuspension,
 } from '../utils/licenseRenewal';
 import { LICENCE_TX_OPTIONS, countActiveActivations, lockLicence } from '../utils/licenseTx';
+import { limitFrom, pageFrom } from '../utils/queryNumbers';
 
 const ENUM_TIERS: string[] = Object.values(LicenseTier);
 const STATUSES: string[] = Object.values(LicenseStatus);
@@ -69,8 +70,8 @@ function newLicenceKey(tierCode: string): string {
  */
 export async function getLicenses(req: Request, res: Response): Promise<void> {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = pageFrom(req.query.page);
+    const limit = limitFrom(req.query.limit, 10);
     const skip = (page - 1) * limit;
     const now = new Date();
 

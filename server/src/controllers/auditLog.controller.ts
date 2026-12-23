@@ -2,14 +2,15 @@ import { Request, Response } from 'express';
 import { AuditAction } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { sendSuccess, sendPaginatedSuccess, sendError } from '../utils/apiResponse';
+import { limitFrom, pageFrom } from '../utils/queryNumbers';
 
 /**
  * Get audit logs with pagination and filters
  */
 export async function getAuditLogs(req: Request, res: Response): Promise<void> {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 20;
+    const page = pageFrom(req.query.page);
+    const limit = limitFrom(req.query.limit, 20);
     const skip = (page - 1) * limit;
 
     // Filters
@@ -66,7 +67,7 @@ export async function getAuditLogs(req: Request, res: Response): Promise<void> {
 export async function getEntityAuditLogs(req: Request, res: Response): Promise<void> {
   try {
     const { entityType, entityId } = req.params;
-    const limit = parseInt(req.query.limit as string) || 50;
+    const limit = limitFrom(req.query.limit, 50);
 
     const logs = await prisma.auditLog.findMany({
       where: {

@@ -173,6 +173,7 @@ model LicenseActivation {
   activatedAt     DateTime  @default(now())
   deactivatedAt   DateTime?
 
+  @@index([licenseId])
   @@map("license_activations")
 }
 
@@ -194,6 +195,8 @@ model LicenseVerification {
 
   verifiedAt      DateTime  @default(now())
 
+  @@index([licenseId, verifiedAt])
+  @@index([verifiedAt])
   @@map("license_verifications")
 }
 
