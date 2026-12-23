@@ -224,6 +224,31 @@ test('an account switched off and on again needs a new sign-in', async () => {
   assert.deepEqual(db.table('auditLog').at(-1)!.newValue, { isActive: true });
 });
 
+test('an admin with a history can not be deleted, only switched off', async () => {
+  const { accessToken } = await tokens();
+  const kofi = addAdmin({ email: 'kofi@example.com', firstName: 'Kofi', lastName: 'Asante', role: 'ADMIN' });
+  const maker = addAdmin({ email: 'esi@example.com', firstName: 'Esi', lastName: 'Badu', role: 'ADMIN' });
+  const fresh = addAdmin({ email: 'new@example.com', firstName: 'New', lastName: 'Admin', role: 'VIEWER' });
+  assert.equal((await signIn(PASSWORD, 'kofi@example.com')).status, 200);
+  db.insert('license', { licenseKey: 'TEST-0000', generatedById: maker.id });
+
+  for (const person of [kofi, maker]) {
+    const refused = await send('DELETE', `/admin-users/${person.id}`, undefined, accessToken);
+    assert.equal(refused.status, 409, JSON.stringify(refused.body));
+    assert.match(refused.body.error, /switch off Active instead/);
+    assert.ok(db.table('adminUser').some((row) => row.id === person.id));
+  }
+  assert.equal(db.table('license')[0].generatedById, maker.id);
+
+  assert.equal((await send('PUT', `/admin-users/${kofi.id}`, { isActive: false }, accessToken)).status, 200);
+  assert.equal((await signIn(PASSWORD, 'kofi@example.com')).status, 401);
+  assert.ok(db.table('auditLog').some((entry) => entry.adminUserId === kofi.id), 'the history keeps the name');
+
+  // Someone who never did anything can go
+  assert.equal((await send('DELETE', `/admin-users/${fresh.id}`, undefined, accessToken)).status, 200);
+  assert.ok(audit().includes('Deleted admin user: new@example.com'));
+});
+
 test('no answer or audit entry carries the lock, the token version or the hash', async () => {
   const { accessToken } = await tokens();
   await signIn('wrong');

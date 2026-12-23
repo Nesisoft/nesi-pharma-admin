@@ -328,7 +328,7 @@ export async function resetPassword(req: Request, res: Response): Promise<void> 
 }
 
 /**
- * Delete an admin user (Super Admin only)
+ * Delete an admin user (Super Admin only) who has no history yet
  */
 export async function deleteAdminUser(req: Request, res: Response): Promise<void> {
   try {
@@ -354,23 +354,36 @@ export async function deleteAdminUser(req: Request, res: Response): Promise<void
       return;
     }
 
-    await prisma.adminUser.delete({
-      where: { id },
-    });
+    // Someone with a history (audit entries, licences they made) stays, switched
+    // off instead: deleting them would take their name out of it
+    const deleted = await prisma.$transaction(async (tx) => {
+      const entries = await tx.auditLog.count({ where: { adminUserId: id } });
+      const licences = await tx.license.count({ where: { generatedById: id } });
+      if (entries + licences > 0) return false;
 
-    // Create audit log
-    await prisma.auditLog.create({
-      data: {
-        action: AuditAction.DELETE,
-        entityType: 'AdminUser',
-        entityId: id,
-        adminUserId: req.user?.id,
-        description: `Deleted admin user: ${existing.email}`,
-        previousValue: { email: existing.email, role: existing.role },
-        ipAddress: req.ip,
-        userAgent: req.headers['user-agent'],
-      },
+      await tx.adminUser.delete({ where: { id } });
+      await tx.auditLog.create({
+        data: {
+          action: AuditAction.DELETE,
+          entityType: 'AdminUser',
+          entityId: id,
+          adminUserId: req.user?.id,
+          description: `Deleted admin user: ${existing.email}`,
+          previousValue: { email: existing.email, role: existing.role },
+          ipAddress: req.ip,
+          userAgent: req.headers['user-agent'],
+        },
+      });
+      return true;
     });
+    if (!deleted) {
+      sendError(
+        res,
+        `${existing.firstName} ${existing.lastName} is named in the history, so the account can't be deleted. Edit it and switch off Active instead: they can no longer sign in, and the history keeps their name.`,
+        409
+      );
+      return;
+    }
 
     sendSuccess(res, null, 'Admin user deleted successfully');
   } catch (error) {

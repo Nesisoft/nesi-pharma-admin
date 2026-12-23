@@ -123,7 +123,7 @@ section reads `GET /api/public/license/plans`.
 
 | Role | Can |
 |---|---|
-| SUPER_ADMIN | Everything: tier configuration, the feature catalogue, creating/deleting admin users and resetting their passwords |
+| SUPER_ADMIN | Everything: tier configuration, the feature catalogue, creating admin users, switching them off, deleting those without a history and resetting passwords |
 | ADMIN | Generate, edit and revoke licences; manage pharmacies; view and edit (non-admin) staff; audit log |
 | SUPPORT | Dashboard, and view licences and pharmacies |
 | VIEWER | Sign in and view the feature list only |
