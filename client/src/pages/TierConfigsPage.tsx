@@ -10,7 +10,6 @@ import {
   PencilIcon,
   CheckIcon,
   XMarkIcon,
-  ArrowPathIcon,
   CurrencyDollarIcon,
   UsersIcon,
   CubeIcon,
@@ -214,20 +213,6 @@ export default function TierConfigsPage() {
     },
   });
 
-  const resetMutation = useMutation({
-    mutationFn: async () => {
-      const response = await api.post('/tier-configs/reset');
-      return response.data;
-    },
-    onSuccess: () => {
-      toast.success('Tier configurations reset to defaults!');
-      queryClient.invalidateQueries({ queryKey: ['tier-configs'] });
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    },
-  });
-
   const syncFeaturesMutation = useMutation({
     mutationFn: async ({ code, featureIds }: { code: string; featureIds: string[] }) => {
       const response = await api.post(`/tier-configs/${code}/features/sync`, { featureIds });
@@ -269,12 +254,6 @@ export default function TierConfigsPage() {
 
   const saveEditing = (code: string) => {
     updateMutation.mutate({ code, data: editForm });
-  };
-
-  const handleReset = () => {
-    if (confirm('Are you sure you want to reset all tier configurations to defaults? This cannot be undone.')) {
-      resetMutation.mutate();
-    }
   };
 
   const handleCreate = (e: React.FormEvent) => {
@@ -363,23 +342,13 @@ export default function TierConfigsPage() {
         </div>
         <div className="flex gap-2">
           {isSuperAdmin && (
-            <>
-              <button
-                onClick={() => setShowCreateModal(true)}
-                className="btn btn-primary"
-              >
-                <PlusIcon className="h-5 w-5 mr-2" />
-                Add Tier
-              </button>
-              <button
-                onClick={handleReset}
-                disabled={resetMutation.isPending}
-                className="btn btn-secondary"
-              >
-                <ArrowPathIcon className="h-5 w-5 mr-2" />
-                Reset Defaults
-              </button>
-            </>
+            <button
+              onClick={() => setShowCreateModal(true)}
+              className="btn btn-primary"
+            >
+              <PlusIcon className="h-5 w-5 mr-2" />
+              Add Tier
+            </button>
           )}
         </div>
       </div>

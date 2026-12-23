@@ -3,9 +3,8 @@
  * admin (prisma/seed.ts). The Render build runs it after `prisma db push`, so a
  * new database (e.g. a new Supabase project) is ready after the first deploy.
  *
- * A database that already has an admin user is left alone: the seed resets
- * which features each plan includes, which would undo changes made on the
- * Tier Configs page.
+ * A database that already has an admin user is left alone: the seed would put
+ * back tiers that were deleted, and the built-in features' own names.
  */
 import { spawnSync } from 'child_process';
 import { PrismaClient } from '@prisma/client';

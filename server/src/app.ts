@@ -92,9 +92,10 @@ if (!process.env.VERCEL) {
   app.use('/api/public', publicLimiter);
 }
 
-// Body parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Body parsing. Nothing that calls this server compresses what it sends, so a
+// compressed body is refused (415) instead of being unpacked.
+app.use(express.json({ limit: '10mb', inflate: false }));
+app.use(express.urlencoded({ extended: true, limit: '10mb', inflate: false }));
 
 // Request logging - skip in production serverless
 if (config.nodeEnv !== 'test' && !process.env.VERCEL) {
