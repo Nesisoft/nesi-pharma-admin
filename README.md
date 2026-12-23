@@ -19,7 +19,7 @@ Requirements: Node.js 22 LTS and a PostgreSQL database.
 npm run install:all
 cp server/.env.example server/.env    # set DATABASE_URL and the secrets
 cp client/.env.example client/.env
-npm run db:push                       # create tables from server/prisma/schema.prisma
+npm run db:deploy                     # create the tables (server/prisma/migrations)
 npm run db:seed                       # tiers, features and the first super admin
 npm run dev                           # API on :5000, site on :3300 (landing /, admin /admin)
 ```
@@ -34,7 +34,9 @@ Locally the seed creates `admin@nesipharma.com` / `Admin@123456` unless `ADMIN_E
 | `npm run dev` / `dev:server` / `dev:client` | Run both, or one side |
 | `npm run build` | Build server and client |
 | `npm start` | Start the built server |
-| `npm run db:generate` / `db:push` / `db:migrate` / `db:seed` | Prisma |
+| `npm run db:deploy` | Bring the database up to this version (what a deploy runs) |
+| `npm run db:migrate` | After a change to the schema: write the migration (below, Changing the database) |
+| `npm run db:generate` / `db:seed` | Prisma's client; the plans, features and first super admin |
 
 ## Hosting
 
@@ -70,7 +72,7 @@ region closest to the Supabase project (Frankfurt for `eu-central-1`), with
 | Setting | Value |
 |---|---|
 | Root Directory | `server` |
-| Build Command | `npm ci && npm run build && npx prisma db push --skip-generate && npm run db:seed-if-empty` |
+| Build Command | `npm ci && npm run build && npm run db:deploy && npm run db:seed-if-empty` |
 | Start Command | `npm start` |
 | Health Check Path | `/api/health` |
 
@@ -89,9 +91,55 @@ for a database in use):
 | `CLOUD_URL`, `CLOUD_COMMAND_KEY` | optional: the cloud's address and this server's key for commands to it (`npm run cloud:keygen`) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | the first super admin, created on a new database |
 
-Each deploy builds the server, applies the schema with `prisma db push`, and seeds
-the database only if it has no admin user yet (`prisma/seed-if-empty.ts`). Change the
-admin password after the first sign-in.
+Each deploy builds the server, applies the migrations the database doesn't have yet
+(`server/scripts/migrate.ts`), and seeds the database only if it has no admin user yet
+(`prisma/seed-if-empty.ts`). When one of these fails, the version before goes on running.
+Change the admin password after the first sign-in.
+
+#### Changing the database
+
+1. Change `server/prisma/schema.prisma`, then `npm run db:migrate -- --name <what-changes>`
+   against a local database. It writes a folder in `server/prisma/migrations`: read its SQL
+   and commit it with the change. The checks refuse a schema without its migration.
+2. The version before still runs while the migration does, and must go on working: add first,
+   and remove a column or table only in a later release, when nothing uses it.
+3. Make a copy (Backups, below) before merging. Merging deploys.
+4. Never edit a migration that was applied anywhere, and never run `prisma db push` on the live
+   database: write another migration.
+
+A database made before the migrations (with `prisma db push`) is taken over at the first
+`db:deploy`: when it is exactly what the schema describes, the migrations are marked as
+applied and nothing changes; otherwise it stops and says what differs.
+
+#### Backups
+
+Supabase's own backups depend on the plan (Database > Backups in its dashboard). A copy of
+your own, on a PC with Docker:
+
+1. Put the session pooler string, password included, in
+   `%USERPROFILE%\.adurofie\admin-db-url.txt`.
+2. `powershell -ExecutionPolicy Bypass -File server\scripts\backup-db.ps1`. It saves
+   `%USERPROFILE%\.adurofie\admin-backups\admin-<date>.dump`, checks that it reads back, and
+   keeps the newest 30.
+3. Every day by itself, at 13:00 while you are signed in and Docker runs (PowerShell, in this
+   repository's folder):
+
+   ```powershell
+   Register-ScheduledTask -TaskName "Adurofie admin database backup" -Trigger (New-ScheduledTaskTrigger -Daily -At 13:00) -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable) -Action (New-ScheduledTaskAction -Execute powershell -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$PWD\server\scripts\backup-db.ps1`"")
+   ```
+
+The copies hold customers' contact details: keep them on an encrypted drive (BitLocker).
+
+To restore one into a **new** Supabase project (never over the live one): put the new
+project's session pooler string in a file, and
+
+```powershell
+$env:PGURL = (Get-Content <that file> -Raw).Trim()
+docker run --rm -e PGURL -v "$env:USERPROFILE\.adurofie\admin-backups:/in" postgres:17-alpine sh -c 'pg_restore --dbname="$PGURL" --no-owner --no-privileges --clean --if-exists --exit-on-error /in/<the copy>.dump'
+```
+
+Then set `DATABASE_URL` on Render to the new project and deploy. The other secrets stay as they
+are: with other ones, licences already issued would stop working.
 
 - The server refuses to start in production without `JWT_SECRET` and `JWT_REFRESH_SECRET`.
 - Keep `LICENSE_SECRET_KEY` stable: it signs the checksum of every licence key, so

@@ -1,6 +1,6 @@
 /**
  * Seeds a brand-new database: the plans, the features and the first super
- * admin (prisma/seed.ts). The Render build runs it after `prisma db push`, so a
+ * admin (prisma/seed.ts). The Render build runs it after the migrations, so a
  * new database (e.g. a new Supabase project) is ready after the first deploy.
  *
  * A database that already has an admin user is left alone: the seed would put

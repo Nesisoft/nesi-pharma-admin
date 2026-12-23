@@ -8,6 +8,7 @@
     "build": "prisma generate && tsc",
     "start": "node dist/index.js",
     "test": "node --import tsx --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "db:deploy": "tsx scripts/migrate.ts",
     "db:seed-if-empty": "tsx prisma/seed-if-empty.ts",
     "licence:keygen": "tsx scripts/licence-keygen.ts",
     "cloud:keygen": "tsx scripts/cloud-keygen.ts"

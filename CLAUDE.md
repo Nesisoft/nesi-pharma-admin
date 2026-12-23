@@ -10,7 +10,8 @@ improvement roadmap lives in `../nesi-pharma/docs/ROADMAP.md`.
 npm run install:all        # root + server + client
 npm run dev                # server (:5000, ts via tsx) + client (Vite :3300: landing /, admin /admin; proxies /api -> :5000)
 npm run build              # tsc server + vite client
-npm run db:push            # sync Prisma schema to the database (how environments are created today)
+npm run db:deploy          # apply server/prisma/migrations to the database (what Render's build runs)
+npm run db:migrate -- --name <what>   # after a schema change: writes the migration, against a LOCAL database
 npm run db:seed            # server/prisma/seed.ts: tiers, feature categories, features, first SUPER_ADMIN
 npm test                   # test:server (node:test + tsx, server/test) and test:client (Vitest, client/src/**/*.test.tsx): no database needed
 npm run lint               # ESLint for the server and the website (eslint.config.js, the root's packages), 0 errors and 0 warnings
@@ -58,7 +59,7 @@ merge only once it has passed.
   the repository sets them (README, Hosting). A PR that needs a new or changed one says so,
   and the owner sets it there and deploys. A default in `server/src/config/index.ts` reaches
   the live server only while the variable isn't set there.
-- Render's build runs `prisma db push` against production and then
+- Render's build runs `npm run db:deploy` (`server/scripts/migrate.ts`) against production and then
   `prisma/seed-if-empty.ts` (seeds only a database without admin users).
 
 ## Conventions
@@ -113,7 +114,7 @@ merge only once it has passed.
   PRs stacked on it.
 - Commits are authored as `Anlimah <y.m.ratty7@gmail.com>`.
 - Merging to `main` redeploys production (Vercel and Render) and applies schema changes to
-  the production database (`prisma db push` in the Render build): call out deploy-impacting
+  the production database (`npm run db:deploy` in the Render build): call out deploy-impacting
   changes, such as schema changes or new required environment variables, before asking
   to merge.
 - New PC setup (Node 22, GitHub CLI, cloning both repos side by side): see
@@ -125,9 +126,10 @@ merge only once it has passed.
   (`server/src/config/index.ts`).
 - Never rotate `LICENSE_SECRET_KEY` casually: activation recomputes the key checksum with
   it, so every previously issued key would fail validation.
-- `server/prisma/migrations/` is in `.gitignore`, so environments are built with
-  `db push` and schema changes are not versioned. Commit migrations before the next
-  schema change.
+- Every schema change needs its migration, committed (README, Changing the database): CI runs
+  them on an empty PostgreSQL and compares with the schema. The version before serves while a
+  migration runs, so add first and remove in a later release. Never `prisma db push` on the
+  live database, never edit an applied migration.
 - Admin JWTs live in `localStorage`: an access token (15 minutes, `JWT_EXPIRES_IN`) and a
   refresh token (30 days). Both carry the admin's `tokenVersion` (`AdminUser`), checked on
   every request and refresh; raising it ends all of that admin's sign-ins. Sign-out, a

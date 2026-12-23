@@ -18,7 +18,7 @@
     "install:all": "npm install && cd server && npm install && cd ../client && npm install",
     "db:generate": "cd server && npx prisma generate",
     "db:migrate": "cd server && npx prisma migrate dev",
-    "db:push": "cd server && npx prisma db push",
+    "db:deploy": "cd server && npm run db:deploy",
     "db:seed": "cd server && npx prisma db seed"
   },
   "devDependencies": {
