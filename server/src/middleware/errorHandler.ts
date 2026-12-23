@@ -21,6 +21,18 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ): void {
+  // A body the parsers refuse (not JSON, too large, compressed): the request's
+  // fault, so not a 500. Not logged: the error carries the body, which can hold
+  // a password.
+  const { status, expose } = err as Error & { status?: number; expose?: boolean };
+  if (expose && status && status >= 400 && status < 500) {
+    res.status(status).json({
+      success: false,
+      error: err.message,
+    });
+    return;
+  }
+
   console.error('Error:', err);
 
   // Handle known Prisma errors
