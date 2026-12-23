@@ -3,6 +3,7 @@ import { PharmacyStatus } from '@prisma/client';
 import prisma from '../lib/prisma';
 import { sendSuccess, sendError } from '../utils/apiResponse';
 import { activeNowWhere, expiringWithinWhere } from '../utils/licenseStatus';
+import { daysFrom, limitFrom } from '../utils/queryNumbers';
 
 /**
  * Get dashboard overview statistics
@@ -116,7 +117,7 @@ export async function getDashboardStats(req: Request, res: Response): Promise<vo
  */
 export async function getRecentActivity(req: Request, res: Response): Promise<void> {
   try {
-    const limit = parseInt(req.query.limit as string) || 10;
+    const limit = limitFrom(req.query.limit, 10);
 
     const [recentLicenses, recentActivations, recentAuditLogs] = await Promise.all([
       prisma.license.findMany({
@@ -186,7 +187,7 @@ export async function getRecentActivity(req: Request, res: Response): Promise<vo
  */
 export async function getLicenseTrends(req: Request, res: Response): Promise<void> {
   try {
-    const days = parseInt(req.query.days as string) || 30;
+    const days = daysFrom(req.query.days, 30);
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     startDate.setHours(0, 0, 0, 0);
@@ -237,7 +238,7 @@ export async function getLicenseTrends(req: Request, res: Response): Promise<voi
  */
 export async function getActivationTrends(req: Request, res: Response): Promise<void> {
   try {
-    const days = parseInt(req.query.days as string) || 30;
+    const days = daysFrom(req.query.days, 30);
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     startDate.setHours(0, 0, 0, 0);

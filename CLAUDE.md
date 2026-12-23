@@ -86,6 +86,10 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
   It is not `maxActivations`, which counts licence activations: the PCs that connect don't
   activate the licence. The landing page lists neither until the desktop app ships LAN
   (`APP_FEATURE_KEYS` in `client/src/landing/site.ts`).
+- A list reads `page`, `limit` and `days` with `server/src/utils/queryNumbers.ts` (at most 100
+  rows, 366 days), never `parseInt(req.query...)`.
+- Licence checks (`LicenseVerification`, a row for every check) are kept for a year:
+  `server/src/utils/checkHistory.ts` removes older ones at the start and daily.
 - Branch names describe the change: `feat/...`, `fix/...`, `chore/...`, `docs/...`.
 
 ## Working agreements (the owner's rules - follow them on every machine)

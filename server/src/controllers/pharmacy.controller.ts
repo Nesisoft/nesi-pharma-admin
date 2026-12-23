@@ -8,14 +8,15 @@ import {
   sendNotFound,
 } from '../utils/apiResponse';
 import { withEffectiveStatus } from '../utils/licenseStatus';
+import { limitFrom, pageFrom } from '../utils/queryNumbers';
 
 /**
  * Get all pharmacies with pagination and filters
  */
 export async function getPharmacies(req: Request, res: Response): Promise<void> {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = pageFrom(req.query.page);
+    const limit = limitFrom(req.query.limit, 10);
     const skip = (page - 1) * limit;
 
     // Filters

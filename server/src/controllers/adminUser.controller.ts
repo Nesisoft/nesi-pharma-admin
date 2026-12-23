@@ -10,14 +10,15 @@ import {
   sendForbidden,
 } from '../utils/apiResponse';
 import { CLEAR_LOCKOUT } from '../utils/signInLockout';
+import { limitFrom, pageFrom } from '../utils/queryNumbers';
 
 /**
  * Get all admin users with pagination
  */
 export async function getAdminUsers(req: Request, res: Response): Promise<void> {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 10;
+    const page = pageFrom(req.query.page);
+    const limit = limitFrom(req.query.limit, 10);
     const skip = (page - 1) * limit;
 
     // Filters
