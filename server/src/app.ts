@@ -7,10 +7,11 @@ import rateLimit from 'express-rate-limit';
 import config from './config';
 import routes from './routes';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { databaseAnswers } from './utils/readiness';
 
 const app = express();
 
-// Security middleware - configure for serverless
+// Security middleware
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
@@ -47,58 +48,56 @@ app.use((req, res, next) => {
   return cors(adminCorsOptions)(req, res, next);
 });
 
-// Rate limiting - skip in serverless as Vercel handles this
-if (!process.env.VERCEL) {
-  const limiter = rateLimit({
-    windowMs: config.rateLimit.windowMs,
-    max: config.rateLimit.maxRequests,
-    message: {
-      success: false,
-      error: 'Too many requests, please try again later.',
-      code: 'RATE_LIMITED',
-    },
-    standardHeaders: true,
-    legacyHeaders: false,
-  });
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: config.rateLimit.windowMs,
+  max: config.rateLimit.maxRequests,
+  message: {
+    success: false,
+    error: 'Too many requests, please try again later.',
+    code: 'RATE_LIMITED',
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
-  app.use('/api', limiter);
+app.use('/api', limiter);
 
-  // Failed sign-ins only: a good one doesn't count
-  const signInLimiter = rateLimit({
-    windowMs: config.rateLimit.windowMs,
-    max: config.rateLimit.maxFailedSignIns,
-    skipSuccessfulRequests: true,
-    message: {
-      success: false,
-      error: 'Too many failed sign-ins, please try again later.',
-      code: 'RATE_LIMITED',
-    },
-    standardHeaders: false,
-    legacyHeaders: false,
-  });
+// Failed sign-ins only: a good one doesn't count
+const signInLimiter = rateLimit({
+  windowMs: config.rateLimit.windowMs,
+  max: config.rateLimit.maxFailedSignIns,
+  skipSuccessfulRequests: true,
+  message: {
+    success: false,
+    error: 'Too many failed sign-ins, please try again later.',
+    code: 'RATE_LIMITED',
+  },
+  standardHeaders: false,
+  legacyHeaders: false,
+});
 
-  app.use('/api/auth/login', signInLimiter);
+app.use('/api/auth/login', signInLimiter);
 
-  const publicLimiter = rateLimit({
-    windowMs: 60 * 1000,
-    max: 30,
-    message: {
-      success: false,
-      error: 'Too many verification requests, please try again later.',
-      code: 'RATE_LIMITED',
-    },
-  });
+const publicLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  message: {
+    success: false,
+    error: 'Too many verification requests, please try again later.',
+    code: 'RATE_LIMITED',
+  },
+});
 
-  app.use('/api/public', publicLimiter);
-}
+app.use('/api/public', publicLimiter);
 
 // Body parsing. Nothing that calls this server compresses what it sends, so a
 // compressed body is refused (415) instead of being unpacked.
 app.use(express.json({ limit: '10mb', inflate: false }));
 app.use(express.urlencoded({ extended: true, limit: '10mb', inflate: false }));
 
-// Request logging - skip in production serverless
-if (config.nodeEnv !== 'test' && !process.env.VERCEL) {
+// Request logging
+if (config.nodeEnv !== 'test') {
   app.use(morgan(config.isProduction ? 'combined' : 'dev'));
 }
 
@@ -109,6 +108,12 @@ app.set('trust proxy', config.trustProxy);
 // if it isn't your own public IP, TRUST_PROXY doesn't match the proxies in front.
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString(), ip: req.ip });
+});
+
+// For a monitor: can it work, its database included?
+app.get('/api/health/ready', async (_req, res) => {
+  const ready = await databaseAnswers();
+  res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
 });
 
 // API routes

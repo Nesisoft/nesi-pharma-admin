@@ -142,9 +142,9 @@ export default function PharmacyDetailPage() {
             <div className="overflow-hidden">
               {pharmacy.licenses?.length > 0 ? (
                 <table className="table">
-                  <thead><tr><th>License Key</th><th>Tier</th><th>Status</th><th>Expires</th></tr></thead>
+                  <thead><tr><th>License Key</th><th>Tier</th><th>Status</th><th>Expires</th><th>Last Check</th></tr></thead>
                   <tbody className="divide-y divide-gray-200 bg-white">
-                    {pharmacy.licenses.map((license: { id: string; licenseKey: string; tier: string; status: string; effectiveStatus?: string; expiresAt: string | null }) => {
+                    {pharmacy.licenses.map((license: { id: string; licenseKey: string; tier: string; status: string; effectiveStatus?: string; expiresAt: string | null; lastCheck?: { at: string; appVersion: string | null } | null }) => {
                       // The status it really has now (an ACTIVE licence past its date is EXPIRED)
                       const licenceStatus = license.effectiveStatus || license.status;
                       return (
@@ -153,6 +153,16 @@ export default function PharmacyDetailPage() {
                         <td><span className={clsx('badge', tierColors[license.tier])}>{license.tier}</span></td>
                         <td><span className={clsx('badge', licenceStatusColors[licenceStatus])}>{licenceStatusLabels[licenceStatus] || licenceStatus}</span></td>
                         <td className="text-gray-500">{license.expiresAt ? format(new Date(license.expiresAt), 'MMM d, yyyy') : '-'}</td>
+                        <td className="text-gray-500">
+                          {license.lastCheck ? (
+                            <>
+                              {format(new Date(license.lastCheck.at), 'MMM d, yyyy')}
+                              {license.lastCheck.appVersion && <p className="text-xs">version {license.lastCheck.appVersion}</p>}
+                            </>
+                          ) : (
+                            'Never'
+                          )}
+                        </td>
                       </tr>
                       );
                     })}

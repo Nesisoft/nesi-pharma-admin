@@ -28,6 +28,7 @@ import {
 } from '../utils/licenseRenewal';
 import { LICENCE_TX_OPTIONS, countActiveActivations, lockLicence } from '../utils/licenseTx';
 import { limitFrom, pageFrom } from '../utils/queryNumbers';
+import { appVersionOf } from '../utils/appVersion';
 
 const ENUM_TIERS: string[] = Object.values(LicenseTier);
 const STATUSES: string[] = Object.values(LicenseStatus);
@@ -187,7 +188,11 @@ export async function getLicense(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    sendSuccess(res, withEffectiveStatus(license));
+    // Each check with the version of the app that made it
+    sendSuccess(res, {
+      ...withEffectiveStatus(license),
+      verifications: license.verifications.map(({ userAgent, ...check }) => ({ ...check, appVersion: appVersionOf(userAgent) })),
+    });
   } catch (error) {
     console.error('Get license error:', error);
     sendError(res, 'Failed to fetch license', 500);

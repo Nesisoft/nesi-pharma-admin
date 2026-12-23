@@ -139,6 +139,8 @@ export interface Op {
 class Store {
   tables: Record<string, Row[]> = {};
   ops: Op[] = [];
+  /** false: the database can't be reached (only SELECT 1 looks at it) */
+  answers = true;
   /** Throw from a query: (model, action, args) => an Error to throw, or undefined */
   failWhen: ((model: string, action: string, args: Args) => Error | undefined) | null = null;
   private nextTx = 1;
@@ -152,6 +154,7 @@ class Store {
   reset() {
     this.tables = Object.fromEntries(Object.values(TABLES).map((t) => [t, []]));
     this.ops = [];
+    this.answers = true;
     this.failWhen = null;
     this.locks.clear();
     this.held.clear();
@@ -513,6 +516,11 @@ function client(txId: number | null): any {
     if (/FOR UPDATE/i.test(sql)) {
       await db.lock(String(values[0]), txId);
       return [{ id: values[0] }];
+    }
+    // The readiness check; a test stops the database with db.answers = false
+    if (sql === 'SELECT 1') {
+      if (!db.answers) throw new Error("Can't reach database server");
+      return [{ '?column?': 1 }];
     }
     throw new Error(`fakePrisma: unsupported raw query ${sql}`);
   };

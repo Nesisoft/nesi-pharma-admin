@@ -29,8 +29,9 @@ merge only once it has passed.
 ## Layout
 
 - `server/src/app.ts` - Express app (helmet, CORS split between admin and public routes,
-  rate limits, morgan); `server/src/index.ts` listens (production runs this on Render);
-  `server/api/index.ts` is an unused Vercel serverless entry.
+  rate limits, morgan); `server/src/index.ts` listens (production runs this on Render).
+  `/api/health`: the server runs (Render's check); `/api/health/ready`: its database answers
+  too (the monitor's).
 - `server/src/routes/*.routes.ts` -> `server/src/controllers/*.controller.ts`
   -> Prisma (`server/src/lib/prisma.ts`, schema in `server/prisma/schema.prisma`).
 - Responses use `server/src/utils/apiResponse.ts`; errors go through

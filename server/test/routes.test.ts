@@ -49,6 +49,14 @@ async function post(path: string, body: unknown, token?: string) {
   return { status: response.status, body: await response.json() };
 }
 
+test('the readiness address answers for the database, the health address only for the server', async () => {
+  const ask = async (path: string) => (await fetch(`${base}${path}`)).status;
+  assert.equal(await ask('/api/health/ready'), 200);
+  db.answers = false;
+  assert.equal(await ask('/api/health/ready'), 503);
+  assert.equal(await ask('/api/health'), 200);
+});
+
 test('renew is wired and for admins only (support staff can only look)', async () => {
   const licence = seedLicence({ status: 'ACTIVE', activatedAt: daysFromNow(-300), expiresAt: daysFromNow(65) });
 

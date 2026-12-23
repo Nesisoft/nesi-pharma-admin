@@ -329,6 +329,16 @@ describe('lists and the dashboard use the effective status', () => {
     assert.equal(answer.body.data.effectiveStatus, 'EXPIRED');
   });
 
+  test('the licence page says which version of the app made each check', async () => {
+    const { live } = seedMix();
+    const agent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AdurofiePMS/1.7.0 Chrome/156.0 Electron/45.4.1 Safari/537.36';
+    db.insert('licenseVerification', { licenseId: live.id, userAgent: agent, isValid: true, verifiedAt: daysFromNow(-1) });
+    db.insert('licenseVerification', { licenseId: live.id, userAgent: 'curl/8.0', isValid: true, verifiedAt: daysFromNow(-2) });
+    db.insert('licenseVerification', { licenseId: live.id, userAgent: null, isValid: true, verifiedAt: daysFromNow(-3) });
+    const answer = await call(admin.getLicense, { params: { id: live.id } });
+    assert.deepEqual(answer.body.data.verifications.map((check: { appVersion: string | null }) => check.appVersion), ['1.7.0', null, null]);
+  });
+
   test('the pharmacy page carries each licence\'s effective status', async () => {
     const pharmacy = db.insert('pharmacy', { name: 'P', email: 'p@example.com', status: 'ACTIVE' });
     const lapsed = started({ expiresAt: daysFromNow(-3), pharmacyId: pharmacy.id });
@@ -338,6 +348,12 @@ describe('lists and the dashboard use the effective status', () => {
     assert.equal(row.id, lapsed.id);
     assert.equal(row.status, 'ACTIVE');
     assert.equal(row.effectiveStatus, 'EXPIRED');
+    assert.equal(row.lastCheck, null);
+
+    db.insert('licenseVerification', { licenseId: lapsed.id, userAgent: 'AdurofiePMS/1.6.0', isValid: true, verifiedAt: daysFromNow(-9) });
+    const latest = db.insert('licenseVerification', { licenseId: lapsed.id, userAgent: 'AdurofiePMS/1.7.0', isValid: true, verifiedAt: daysFromNow(-4) });
+    const checked = await call(pharmacies.getPharmacy, { params: { id: pharmacy.id } });
+    assert.deepEqual(checked.body.data.licenses[0].lastCheck, { at: latest.verifiedAt.toISOString(), appVersion: '1.7.0' });
   });
 
   test('the dashboard counts active licences that have not passed their date', async () => {

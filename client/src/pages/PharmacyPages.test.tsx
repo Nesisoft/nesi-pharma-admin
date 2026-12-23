@@ -5,6 +5,7 @@ import { fakeApi, ok, refused, sent } from '@/test/fakeApi';
 import { renderPage } from '@/test/render';
 import CreatePharmacyPage from './CreatePharmacyPage';
 import EditPharmacyPage from './EditPharmacyPage';
+import PharmacyDetailPage from './PharmacyDetailPage';
 
 const optionsOf = (label: string) =>
   [...(screen.getByLabelText(label) as HTMLSelectElement).options].map((option) => option.text);
@@ -59,6 +60,25 @@ test("edits a pharmacy's details, empty ones included", async () => {
   expect(sent.find((s) => s.method === 'PUT')?.body).toEqual({
     ...details, phone: '', address: '', registrationNumber: '', city: 'Tema', status: 'ACTIVE',
   });
+});
+
+test("shows when each licence was last checked, and with which version of the app", async () => {
+  const licence = { tier: 'STANDARD', status: 'ACTIVE', expiresAt: null };
+  fakeApi({
+    'GET /pharmacies/ph-1': ok({
+      id: 'ph-1', name: 'Hope Pharmacy', status: 'ACTIVE', createdAt: '2026-12-01', activations: [],
+      licenses: [
+        { ...licence, id: 'l1', licenseKey: 'KEY-1', lastCheck: { at: '2026-12-20T10:00:00.000Z', appVersion: '1.7.0' } },
+        { ...licence, id: 'l2', licenseKey: 'KEY-2', lastCheck: null },
+      ],
+    }),
+    'GET /pharmacies/ph-1/cloud': ok({ configured: false }),
+  });
+  renderPage(<PharmacyDetailPage />, { path: '/pharmacies/:id', at: '/pharmacies/ph-1' });
+  const checked = (await screen.findByText('KEY-1')).closest('tr');
+  expect(checked).toHaveTextContent('Dec 20, 2026');
+  expect(checked).toHaveTextContent('version 1.7.0');
+  expect(screen.getByText('KEY-2').closest('tr')).toHaveTextContent('Never');
 });
 
 test('an unknown pharmacy says so', async () => {

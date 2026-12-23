@@ -23,7 +23,7 @@ try {
   process.exit(1);
 }
 
-// Start server (for local development only - not used in Vercel serverless)
+// Start server
 const server = app.listen(config.port, () => {
   console.log(`
 🚀 NesiPharma Admin API Server
