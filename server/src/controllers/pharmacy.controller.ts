@@ -11,6 +11,22 @@ import { withEffectiveStatus } from '../utils/licenseStatus';
 import { limitFrom, pageFrom } from '../utils/queryNumbers';
 
 /**
+ * A registration number as it is kept: a box left empty is no number (null),
+ * since two pharmacies can't have the same one, not even an empty text
+ */
+const registrationNumberOf = (value: unknown): string | null =>
+  typeof value === 'string' ? value.trim() || null : null;
+
+/** The message when another pharmacy already has this email or registration number, or null for any other error */
+function takenMessage(error: unknown): string | null {
+  const { code, meta } = (error ?? {}) as { code?: string; meta?: { target?: unknown } };
+  if (code !== 'P2002') return null;
+  return String(meta?.target).includes('registrationNumber')
+    ? 'Another pharmacy already has this registration number'
+    : 'Another pharmacy already has this email address';
+}
+
+/**
  * Get all pharmacies with pagination and filters
  */
 export async function getPharmacies(req: Request, res: Response): Promise<void> {
@@ -136,6 +152,11 @@ export async function createPharmacy(req: Request, res: Response): Promise<void>
       return;
     }
 
+    if (!Object.values(PharmacyStatus).includes(status)) {
+      sendError(res, 'Choose a status from the list', 400);
+      return;
+    }
+
     const pharmacy = await prisma.pharmacy.create({
       data: {
         name,
@@ -145,7 +166,7 @@ export async function createPharmacy(req: Request, res: Response): Promise<void>
         city,
         region,
         country,
-        registrationNumber,
+        registrationNumber: registrationNumberOf(registrationNumber),
         status,
       },
     });
@@ -166,6 +187,11 @@ export async function createPharmacy(req: Request, res: Response): Promise<void>
 
     sendSuccess(res, pharmacy, 'Pharmacy created successfully', 201);
   } catch (error) {
+    const taken = takenMessage(error);
+    if (taken) {
+      sendError(res, taken, 409);
+      return;
+    }
     console.error('Create pharmacy error:', error);
     sendError(res, 'Failed to create pharmacy', 500);
   }
@@ -207,7 +233,7 @@ export async function updatePharmacy(req: Request, res: Response): Promise<void>
     if (city !== undefined) updateData.city = city;
     if (region !== undefined) updateData.region = region;
     if (country !== undefined) updateData.country = country;
-    if (registrationNumber !== undefined) updateData.registrationNumber = registrationNumber;
+    if (registrationNumber !== undefined) updateData.registrationNumber = registrationNumberOf(registrationNumber);
     if (status && Object.values(PharmacyStatus).includes(status)) {
       updateData.status = status;
     }
@@ -234,6 +260,11 @@ export async function updatePharmacy(req: Request, res: Response): Promise<void>
 
     sendSuccess(res, pharmacy, 'Pharmacy updated successfully');
   } catch (error) {
+    const taken = takenMessage(error);
+    if (taken) {
+      sendError(res, taken, 409);
+      return;
+    }
     console.error('Update pharmacy error:', error);
     sendError(res, 'Failed to update pharmacy', 500);
   }

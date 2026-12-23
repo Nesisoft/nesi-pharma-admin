@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import { License, LicenseTier, LicenseStatus, AuditAction, Prisma } from '@prisma/client';
 import prisma from '../lib/prisma';
-import { tierLimits } from '../utils/tierLimits';
+import { readPlanFeatures } from '../utils/licensePlan';
 import {
   generateLicenseKey,
   generateBulkLicenseKeys,
@@ -58,6 +58,23 @@ function newLicenceKey(tierCode: string): string {
     throw new Error(`Generated an invalid licence key for plan ${tierCode}`);
   }
   return key;
+}
+
+/**
+ * What the plan gives a new licence, or null once the request is refused: a
+ * plan that can't be read, or has no features set, makes no licence
+ */
+async function planFeaturesOrRefuse(res: Response, tierCode: string): Promise<Prisma.InputJsonValue | null> {
+  const features = await readPlanFeatures(prisma, { tier: enumTierFor(tierCode), tierCode });
+  if (!features) {
+    sendCodedError(
+      res,
+      500,
+      'PLAN_UNAVAILABLE',
+      "The plan's features can't be read. Check that the plan has features on the Tier Configs page, then try again."
+    );
+  }
+  return features as Prisma.InputJsonValue | null;
 }
 
 /**
@@ -189,7 +206,6 @@ export async function generateLicense(req: Request, res: Response): Promise<void
       durationDays,
       maxActivations,
       notes,
-      features,
     } = req.body;
 
     // Use tierCode if provided, otherwise fall back to tier
@@ -223,6 +239,9 @@ export async function generateLicense(req: Request, res: Response): Promise<void
     // Determine the enum tier for backwards compatibility (custom plans: BASIC)
     const enumTier = enumTierFor(selectedTierCode);
 
+    const features = await planFeaturesOrRefuse(res, selectedTierCode);
+    if (!features) return;
+
     // Generate unique license key
     let licenseKey = newLicenceKey(selectedTierCode);
     let attempts = 0;
@@ -242,9 +261,6 @@ export async function generateLicense(req: Request, res: Response): Promise<void
       return;
     }
 
-    // Get features from database or fallback to defaults
-    const licenseFeatures = features || await getTierFeaturesFromDb(selectedTierCode);
-
     // Create license
     const license = await prisma.license.create({
       data: {
@@ -256,7 +272,7 @@ export async function generateLicense(req: Request, res: Response): Promise<void
         maxActivations: licenseMaxActivations,
         pharmacyId: pharmacyId || null,
         notes,
-        features: licenseFeatures as Prisma.InputJsonValue,
+        features,
         generatedById: req.user?.id,
       },
       include: {
@@ -341,12 +357,14 @@ export async function generateBulkLicenses(req: Request, res: Response): Promise
     // Determine the enum tier for backwards compatibility (custom plans: BASIC)
     const enumTier = enumTierFor(selectedTierCode);
 
+    const features = await planFeaturesOrRefuse(res, selectedTierCode);
+    if (!features) return;
+
     // Generate unique keys (the key's first letter comes from the enum tier)
     const licenseKeys = generateBulkLicenseKeys(enumTier, requestedCount);
     if (licenseKeys.some((key) => !validateLicenseKeyFormat(key).isValid)) {
       throw new Error(`Generated an invalid licence key for plan ${selectedTierCode}`);
     }
-    const features = await getTierFeaturesFromDb(selectedTierCode);
 
     // Create licenses
     const licenses = await Promise.all(
@@ -360,7 +378,7 @@ export async function generateBulkLicenses(req: Request, res: Response): Promise
             durationDays: licenseDurationDays,
             maxActivations: licenseMaxActivations,
             notes,
-            features: features as Prisma.InputJsonValue,
+            features,
             generatedById: req.user?.id,
           },
         })
@@ -954,148 +972,6 @@ export async function getLicenseStats(req: Request, res: Response): Promise<void
     sendError(res, 'Failed to fetch license statistics', 500);
   }
 }
-
-const BASE_FEATURES = {
-  stockAdjustments: true,
-};
-
-const STANDARD_FEATURES = {
-  barcodeScanning: true,
-  multiUser: true,
-  cartHolding: true,
-  cashReconciliation: true,
-  expiryAlerts: true,
-  lowStockAlerts: true,
-  dashboardAnalytics: true,
-  salesRefund: true,
-};
-
-const PROFESSIONAL_FEATURES = {
-  fefoRecommendations: true,
-  inventoryReports: true,
-  suppliers: true,
-  purchaseOrders: true,
-  goodsReceiving: true,
-  supplierInvoicing: true,
-  expenses: true,
-  multiPc: true,
-  notifications: true,
-  customers: true,
-  prescriptions: true,
-  periodComparison: true,
-  salesAnalytics: true,
-  backupRestore: true,
-  advancedReporting: true,
-  auditLog: true,
-  apiAccess: true,
-  prioritySupport: true,
-};
-
-
-/**
- * Get features for a tier from the database
- * Falls back to hardcoded defaults if database features are not configured
- */
-async function getTierFeaturesFromDb(tierCode: string): Promise<Record<string, unknown>> {
-  try {
-    // Fetch tier configuration with features
-    const tierConfig = await prisma.licenseTierConfig.findUnique({
-      where: { code: tierCode },
-      include: {
-        tierFeatures: {
-          include: {
-            feature: true,
-          },
-        },
-      },
-    });
-
-    if (tierConfig && tierConfig.tierFeatures.length > 0) {
-      // Build features object from database
-      const features: Record<string, unknown> = {
-        // Include limits from tier config (the same values activation sends)
-        ...tierLimits(tierConfig),
-      };
-
-      // Add feature flags
-      for (const tf of tierConfig.tierFeatures) {
-        features[tf.feature.key] = tf.isEnabled;
-      }
-
-      return features;
-    }
-
-    // Fall back to hardcoded defaults if no DB features configured
-    // Only use fallback for known tiers
-    if (['BASIC', 'STANDARD', 'PROFESSIONAL', 'ENTERPRISE'].includes(tierCode)) {
-      return getDefaultFeatures(tierCode as LicenseTier);
-    }
-
-    // For custom tiers without features, return minimal defaults
-    return {
-      maxUsers: 1,
-      maxBranches: 1,
-      maxProducts: 500,
-      maxPcs: 1,
-    };
-  } catch (error) {
-    console.error('Error fetching tier features from DB:', error);
-    if (['BASIC', 'STANDARD', 'PROFESSIONAL', 'ENTERPRISE'].includes(tierCode)) {
-      return getDefaultFeatures(tierCode as LicenseTier);
-    }
-    return { maxUsers: 1, maxBranches: 1, maxProducts: 500, maxPcs: 1 };
-  }
-}
-
-/**
- * Get default features for a tier (hardcoded fallback)
- * These feature keys map directly to the frontend's feature configuration
- */
-function getDefaultFeatures(tier: LicenseTier) {
-  switch (tier) {
-    case 'BASIC':
-      return {
-        maxUsers: 1,
-        maxBranches: 1,
-        maxProducts: 500,
-        maxPcs: 1,
-        ...BASE_FEATURES,
-      };
-
-    case 'STANDARD':
-      return {
-        maxUsers: 3,
-        maxBranches: 1,
-        maxProducts: 5000,
-        maxPcs: 1,
-        ...BASE_FEATURES,
-        ...STANDARD_FEATURES,
-      };
-
-    case 'PROFESSIONAL':
-      return {
-        maxUsers: 10,
-        maxBranches: 3,
-        maxProducts: -1,
-        maxPcs: 3,
-        ...BASE_FEATURES,
-        ...STANDARD_FEATURES,
-        ...PROFESSIONAL_FEATURES,
-      };
-
-    case 'ENTERPRISE':
-      return {
-        maxUsers: -1,
-        maxBranches: -1,
-        maxProducts: -1,
-        maxPcs: -1,
-        ...BASE_FEATURES,
-        ...STANDARD_FEATURES,
-        ...PROFESSIONAL_FEATURES,
-      };
-  }
-}
-
 
 export default {
   getLicenses,

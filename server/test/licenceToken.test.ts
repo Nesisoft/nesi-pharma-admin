@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- answers and stand-ins of any shape */
 // Signed licences (utils/licenceToken.ts): activation and verify answer a
 // licence signed for the PC, verify refuses another PC (desktop 1.4.0+ only),
 // and GET /plans signs the free plan. Import order matters: the fake first.

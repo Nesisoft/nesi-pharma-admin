@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- answers and stand-ins of any shape */
 // Admin sign-in: the lockout, and ending sign-ins (sign-out, password changes),
 // through the real Express app. Import order matters: the fake first.
 import { db } from './helpers/fakePrisma';

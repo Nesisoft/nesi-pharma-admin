@@ -116,14 +116,18 @@ const DEFAULTS: Record<string, () => Row> = {
 };
 const TIMESTAMPED = new Set(['license', 'licenseTierConfig', 'tierFeature', 'feature', 'featureCategory', 'pharmacy', 'adminUser']);
 
-// Unique columns the fake enforces on create / createMany (P2002, or skipped with skipDuplicates)
+// Unique columns the fake enforces on create, createMany (P2002, or skipped with skipDuplicates) and update
 const UNIQUE: Record<string, string[]> = {
   featureCategory: ['key'],
+  pharmacy: ['email', 'registrationNumber'],
 };
-const takenBy = (model: string, data: Row) =>
-  (UNIQUE[model] || []).some((column) => db.table(model).some((row) => sameValue(row[column], data[column])));
-const uniqueViolation = (model: string) =>
-  Object.assign(new Error(`Unique constraint failed on ${model}`), { code: 'P2002' });
+/** The unique column another row already has this value in (as in PostgreSQL, any number of rows can have null) */
+const takenBy = (model: string, data: Row, self?: Row) =>
+  (UNIQUE[model] || []).find((column) =>
+    data[column] !== null && data[column] !== undefined
+    && db.table(model).some((row) => row !== self && sameValue(row[column], data[column])));
+const uniqueViolation = (model: string, column: string) =>
+  Object.assign(new Error(`Unique constraint failed on ${model}`), { code: 'P2002', meta: { target: [column] } });
 
 export interface Op {
   model: string;
@@ -408,6 +412,14 @@ const ACTIONS: Record<string, (model: string, args: Args) => any> = {
     return rows.map((r) => shape(model, r, args));
   },
   count: (model, args) => db.table(model).filter((r) => matchWhere(model, r, args.where)).length,
+  aggregate: (model, args) => {
+    const unsupported = Object.keys(args).find((key) => key !== '_max' && key !== 'where');
+    if (unsupported) throw new Error(`fakePrisma: unsupported aggregate ${unsupported}`);
+    const rows = db.table(model).filter((r) => matchWhere(model, r, args.where));
+    const highest = (field: string) =>
+      rows.map((row) => row[field]).reduce((max, value) => (max === null || comparable(value) > comparable(max) ? value : max), null);
+    return { _max: Object.fromEntries(Object.keys(args._max || {}).map((field) => [field, highest(field)])) };
+  },
   groupBy: (model, args) => {
     const groups = new Map<string, Row[]>();
     for (const row of db.table(model).filter((r) => matchWhere(model, r, args.where))) {
@@ -420,15 +432,17 @@ const ACTIONS: Record<string, (model: string, args: Args) => any> = {
     }));
   },
   create: (model, args) => {
-    if (takenBy(model, args.data)) throw uniqueViolation(model);
+    const taken = takenBy(model, args.data);
+    if (taken) throw uniqueViolation(model, taken);
     return shape(model, db.insert(model, args.data), args);
   },
   createMany: (model, args) => {
     let count = 0;
     for (const data of args.data) {
-      if (takenBy(model, data)) {
+      const taken = takenBy(model, data);
+      if (taken) {
         if (args.skipDuplicates) continue;
-        throw uniqueViolation(model);
+        throw uniqueViolation(model, taken);
       }
       db.insert(model, data);
       count++;
@@ -438,6 +452,8 @@ const ACTIONS: Record<string, (model: string, args: Args) => any> = {
   update: (model, args) => {
     const row = findOne(model, args.where);
     if (!row) throw Object.assign(new Error('Record to update not found.'), { code: 'P2025' });
+    const taken = takenBy(model, args.data, row);
+    if (taken) throw uniqueViolation(model, taken);
     applyData(row, args.data);
     return shape(model, row, args);
   },

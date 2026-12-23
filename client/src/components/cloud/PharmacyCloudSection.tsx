@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { format } from 'date-fns';
@@ -62,7 +62,7 @@ export default function PharmacyCloudSection({ pharmacyId }: { pharmacyId: strin
   });
 
   const canInvite = Boolean(canAct && section?.configured && section.reachable && !section.onCloud);
-  const joinable = section?.licences.filter((licence) => !licenceProblem(licence)) || [];
+  const joinable = useMemo(() => section?.licences.filter((licence) => !licenceProblem(licence)) || [], [section]);
 
   // A free code from the pharmacy's name, once
   const { data: suggestion } = useQuery<{ suggested: string | null }>({

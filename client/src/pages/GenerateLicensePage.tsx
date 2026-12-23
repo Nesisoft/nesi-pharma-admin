@@ -178,6 +178,9 @@ export default function GenerateLicensePage() {
               </div>
               <button
                 type="button"
+                role="switch"
+                aria-checked={bulkMode}
+                aria-label="Bulk Generation"
                 onClick={() => setBulkMode(!bulkMode)}
                 className={clsx(
                   'relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none',
@@ -231,8 +234,9 @@ export default function GenerateLicensePage() {
             {/* Bulk Count */}
             {bulkMode && (
               <div>
-                <label className="label">Number of Licenses</label>
+                <label htmlFor="bulkCount" className="label">Number of Licenses</label>
                 <input
+                  id="bulkCount"
                   type="number"
                   min={1}
                   max={100}
@@ -247,8 +251,9 @@ export default function GenerateLicensePage() {
             {/* Pharmacy Selection (single mode only) */}
             {!bulkMode && (
               <div>
-                <label className="label">Assign to Pharmacy (Optional)</label>
+                <label htmlFor="pharmacyId" className="label">Assign to Pharmacy (Optional)</label>
                 <select
+                  id="pharmacyId"
                   value={pharmacyId}
                   onChange={(e) => setPharmacyId(e.target.value)}
                   className="input"
@@ -265,8 +270,9 @@ export default function GenerateLicensePage() {
 
             {/* Duration */}
             <div>
-              <label className="label">License Duration (Days)</label>
+              <label htmlFor="durationDays" className="label">License Duration (Days)</label>
               <input
+                id="durationDays"
                 type="number"
                 min={30}
                 max={3650}
@@ -279,8 +285,9 @@ export default function GenerateLicensePage() {
 
             {/* Max Activations */}
             <div>
-              <label className="label">Maximum Activations</label>
+              <label htmlFor="maxActivations" className="label">Maximum Activations</label>
               <input
+                id="maxActivations"
                 type="number"
                 min={1}
                 max={100}
@@ -295,8 +302,9 @@ export default function GenerateLicensePage() {
 
             {/* Notes */}
             <div>
-              <label className="label">Notes (Optional)</label>
+              <label htmlFor="notes" className="label">Notes (Optional)</label>
               <textarea
+                id="notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
@@ -362,6 +370,7 @@ export default function GenerateLicensePage() {
                     </div>
                     <button
                       onClick={() => copyToClipboard(license.licenseKey)}
+                      aria-label={`Copy ${license.licenseKey}`}
                       className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded"
                     >
                       <ClipboardDocumentIcon className="h-5 w-5" />
