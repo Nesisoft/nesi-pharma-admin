@@ -217,14 +217,14 @@ export default function GenerateLicensePage() {
                       <div>
                         <p className="font-medium text-gray-900">{t.name}</p>
                         <p className="text-sm text-gray-500">{t.description}</p>
-                        <div className="mt-2 flex gap-4 text-xs text-gray-500">
+                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
                           <span>Branches: {formatLimit(t.maxBranches)}</span>
                           <span>Users: {formatLimit(t.maxUsers)}</span>
                           <span>Activations: {formatLimit(t.maxActivations)}</span>
                           <span>PCs (LAN): {formatLimit(t.maxPcs ?? null)}</span>
                         </div>
                       </div>
-                      <span className="text-sm font-medium text-gray-900">{formatPrice(t.price, t.currency)}</span>
+                      <span className="ml-4 whitespace-nowrap text-sm font-medium text-gray-900">{formatPrice(t.price, t.currency)}</span>
                     </div>
                   </button>
                 ))}

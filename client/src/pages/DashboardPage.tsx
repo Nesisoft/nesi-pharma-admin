@@ -186,7 +186,7 @@ export default function DashboardPage() {
                   />
                   <YAxis stroke="#9ca3af" fontSize={12} />
                   <Tooltip
-                    labelFormatter={(value) => format(new Date(value), 'MMM d, yyyy')}
+                    labelFormatter={(value) => format(new Date(String(value)), 'MMM d, yyyy')}
                     contentStyle={{
                       backgroundColor: '#fff',
                       border: '1px solid #e5e7eb',
