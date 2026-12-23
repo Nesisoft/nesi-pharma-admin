@@ -365,6 +365,33 @@ describe('licence keys', () => {
     }
   });
 
+  test("a new licence carries the plan's features as Tier Configs has them", async () => {
+    seedPlan('PROFESSIONAL', { customers: true, backupRestore: false }, { maxUsers: 10, maxBranches: null, maxProducts: null, maxPcs: 3 });
+    db.table('feature').find((f) => f.key === 'backupRestore')!.isActive = false;
+    const plan = { maxUsers: 10, maxBranches: -1, maxProducts: -1, maxPcs: 3, customers: true };
+    // Features sent with the request are not the plan's
+    await call(admin.generateLicense, { body: { tierCode: 'PROFESSIONAL', features: { apiAccess: true } } });
+    await call(admin.generateBulkLicenses, { body: { tierCode: 'PROFESSIONAL', count: 2 } });
+    assert.deepEqual(db.table('license').map((l) => l.features), [plan, plan, plan]);
+  });
+
+  test('no licence is made while the plan can\'t be read, or has no features', async () => {
+    seedPlan('EMPTY', {});
+    seedPlan('PROFESSIONAL');
+    const refused = async (tierCode: string) => {
+      for (const action of [admin.generateLicense, admin.generateBulkLicenses]) {
+        const answer = await call(action, { body: { tierCode, count: 2 } });
+        assert.deepEqual([answer.status, answer.body.code], [500, 'PLAN_UNAVAILABLE']);
+      }
+    };
+    await refused('EMPTY');
+    // The plan itself is found, then reading its features fails
+    db.failWhen = (model, action, args) =>
+      model === 'licenseTierConfig' && args.include ? new Error('connection lost') : undefined;
+    await refused('PROFESSIONAL');
+    assert.equal(db.table('license').length, 0);
+  });
+
   test('standard plans keep their prefix', async () => {
     seedPlan('PROFESSIONAL');
     const answer = await call(admin.generateLicense, { body: { tierCode: 'PROFESSIONAL' } });

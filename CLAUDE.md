@@ -12,12 +12,19 @@ npm run dev                # server (:5000, ts via tsx) + client (Vite :3300: la
 npm run build              # tsc server + vite client
 npm run db:push            # sync Prisma schema to the database (how environments are created today)
 npm run db:seed            # server/prisma/seed.ts: tiers, feature categories, features, first SUPER_ADMIN
-npm test                   # server tests (node:test + tsx, server/test): no database needed
+npm test                   # test:server (node:test + tsx, server/test) and test:client (Vitest, client/src/**/*.test.tsx): no database needed
+npm run lint               # ESLint for the server and the website (eslint.config.js, the root's packages), 0 errors and 0 warnings
 ```
 
 Server tests run against an in-memory Prisma stand-in (`server/test/helpers/fakePrisma.ts`)
 and call the Express handlers directly (`helpers/http.ts`); they never touch a real
-database. There is no CI yet: run `npm test` and `npm run build` before opening a PR.
+database. The website's tests show a page with `renderPage` (`client/src/test/render.tsx`) and
+answer its requests with `fakeApi` (`client/src/test/fakeApi.ts`), below the site's own API
+wrapper; a request without an answer fails.
+
+CI (`.github/workflows/ci.yml`, GitHub Actions on Ubuntu) runs lint, both sides' tests and both
+builds on every pull request and push to `main`. Merging redeploys the live site and server, so
+merge only once it has passed.
 
 ## Layout
 
@@ -66,7 +73,8 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
   (`../nesi-pharma/src/config/features.js`). Renaming one is a breaking change for
   installed pharmacies.
 - Which features a plan includes is data, edited on the Tier Configs page (tier features).
-  Licence generation, activation and the public `GET /api/public/license/plans` (the
+  Licence generation (which refuses a plan whose features can't be read, or that has none:
+  `PLAN_UNAVAILABLE`), activation and the public `GET /api/public/license/plans` (the
   desktop's plan comparison, and its free plan: unlicensed PCs use the `BASIC` plan's
   features) all read it, and share `server/src/utils/tierLimits.ts` (an empty limit means
   unlimited and is sent as `-1`). Keep the `/plans` response backward compatible:

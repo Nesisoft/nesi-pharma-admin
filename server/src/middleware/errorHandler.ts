@@ -38,7 +38,7 @@ export function errorHandler(
   // Handle known Prisma errors
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {
-      case 'P2002':
+      case 'P2002': {
         // Unique constraint violation
         const target = (err.meta?.target as string[]) || ['field'];
         res.status(409).json({
@@ -46,6 +46,7 @@ export function errorHandler(
           error: `A record with this ${target.join(', ')} already exists`,
         });
         return;
+      }
 
       case 'P2025':
         // Record not found

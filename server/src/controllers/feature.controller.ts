@@ -3,6 +3,9 @@ import prisma from '../lib/prisma';
 import { sendSuccess, sendError } from '../utils/apiResponse';
 import { categoryProblem } from '../utils/ensureFeatureCategories';
 
+/** A key as it is kept, so that the check for a copy sees what would be saved */
+const keyOf = (value: unknown): string => String(value ?? '').trim().replace(/\s+/g, '_');
+
 /**
  * Get all features
  */
@@ -78,7 +81,8 @@ export async function getFeature(req: Request, res: Response): Promise<void> {
  */
 export async function createFeature(req: Request, res: Response): Promise<void> {
   try {
-    const { key, name, description, category } = req.body;
+    const { name, description, category } = req.body;
+    const key = keyOf(req.body.key);
 
     // Validate required fields
     if (!key || !name) {
@@ -105,7 +109,7 @@ export async function createFeature(req: Request, res: Response): Promise<void> 
 
     const feature = await prisma.feature.create({
       data: {
-        key: key.replace(/\s+/g, '_'),
+        key,
         name,
         description,
         category: categoryKey,
@@ -125,7 +129,8 @@ export async function createFeature(req: Request, res: Response): Promise<void> 
 export async function updateFeature(req: Request, res: Response): Promise<void> {
   try {
     const { id } = req.params;
-    const { key, name, description, category, isActive } = req.body;
+    const { name, description, category, isActive } = req.body;
+    const key = keyOf(req.body.key);
 
     const existingFeature = await prisma.feature.findUnique({
       where: { id },
@@ -159,7 +164,7 @@ export async function updateFeature(req: Request, res: Response): Promise<void> 
     const feature = await prisma.feature.update({
       where: { id },
       data: {
-        ...(key && { key: key.replace(/\s+/g, '_') }),
+        ...(key && { key }),
         ...(name && { name }),
         ...(description !== undefined && { description }),
         ...(category && { category }),

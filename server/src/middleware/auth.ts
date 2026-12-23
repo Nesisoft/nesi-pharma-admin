@@ -6,6 +6,7 @@ import prisma from '../lib/prisma';
 
 // Extend Express Request type
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- how Express's types are extended
   namespace Express {
     interface Request {
       user?: {
