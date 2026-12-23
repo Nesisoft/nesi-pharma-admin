@@ -6,8 +6,7 @@ Nesisoft staff accounts, and review the audit log. The desktop app (`nesi-pharma
 activates and verifies its licence against this platform's public API.
 
 - `server/` - Express + TypeScript + Prisma (PostgreSQL). Runs on Render,
-  with the database on Supabase. (`server/vercel.json` and `server/api/` are an unused
-  serverless entry.)
+  with the database on Supabase.
 - `client/` - React + TypeScript + Vite + Tailwind + React Query, on Vercel at
   https://adurofie.nesisoft.com: the Adurofie PMS landing page at `/` (`client/src/landing/`)
   and the admin dashboard under `/admin`. Vercel forwards `/api/*` to the server.
@@ -105,6 +104,9 @@ admin password after the first sign-in.
   A super admin's Reset Password on the Admin Users page unlocks it at once.
 - Signing out, changing a password and Reset Password end all of that admin's sign-ins, on
   every device.
+- For a monitor that emails when the server can't work: `GET /api/health/ready` asks the
+  database too, and answers 503 when it can't. Keep Render's Health Check Path on
+  `/api/health`: restarting the server doesn't bring a database back.
 - On the free plan the server sleeps after 15 minutes without requests and takes about a
   minute to wake. Vercel waits up to 120 seconds, so the first request is slow, not lost.
 

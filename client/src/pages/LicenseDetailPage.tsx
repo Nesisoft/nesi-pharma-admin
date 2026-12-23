@@ -66,6 +66,8 @@ interface License {
     message: string;
     ipAddress: string;
     verifiedAt: string;
+    // The desktop app's version (null: asked by something else)
+    appVersion: string | null;
   }[];
 }
 
@@ -369,6 +371,7 @@ export default function LicenseDetailPage() {
                     <tr>
                       <th>Result</th>
                       <th>Message</th>
+                      <th>App Version</th>
                       <th>IP Address</th>
                       <th>Time</th>
                     </tr>
@@ -387,6 +390,7 @@ export default function LicenseDetailPage() {
                           </span>
                         </td>
                         <td className="text-gray-600">{verification.message}</td>
+                        <td className="text-gray-500">{verification.appVersion || '-'}</td>
                         <td className="text-gray-500">{verification.ipAddress || '-'}</td>
                         <td className="text-gray-500">
                           {format(new Date(verification.verifiedAt), 'MMM d, HH:mm')}

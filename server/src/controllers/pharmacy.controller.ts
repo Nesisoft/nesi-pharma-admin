@@ -9,6 +9,7 @@ import {
 } from '../utils/apiResponse';
 import { withEffectiveStatus } from '../utils/licenseStatus';
 import { limitFrom, pageFrom } from '../utils/queryNumbers';
+import { appVersionOf } from '../utils/appVersion';
 
 /**
  * A registration number as it is kept: a box left empty is no number (null),
@@ -104,6 +105,10 @@ export async function getPharmacy(req: Request, res: Response): Promise<void> {
             _count: {
               select: { activations: true },
             },
+            verifications: {
+              orderBy: { verifiedAt: 'desc' },
+              take: 1,
+            },
           },
         },
         activations: {
@@ -118,11 +123,15 @@ export async function getPharmacy(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    // Each licence with the status it really has now (past its date: EXPIRED)
+    // Each licence with the status it really has now (past its date: EXPIRED),
+    // and when the app last checked it, with which version
     const now = new Date();
     sendSuccess(res, {
       ...pharmacy,
-      licenses: pharmacy.licenses.map((license) => withEffectiveStatus(license, now)),
+      licenses: pharmacy.licenses.map(({ verifications: [last], ...license }) => ({
+        ...withEffectiveStatus(license, now),
+        lastCheck: last ? { at: last.verifiedAt, appVersion: appVersionOf(last.userAgent) } : null,
+      })),
     });
   } catch (error) {
     console.error('Get pharmacy error:', error);
