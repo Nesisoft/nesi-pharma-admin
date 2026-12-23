@@ -26,12 +26,14 @@ const roleColors: Record<string, string> = {
   VIEWER: 'badge-gray',
 };
 
+const EMPTY_FORM = { email: '', password: '', firstName: '', lastName: '', role: 'VIEWER', isActive: true };
+
 export default function AdminUsersPage() {
   const { user: currentUser } = useAuth();
   const queryClient = useQueryClient();
   const [showModal, setShowModal] = useState(false);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
-  const [formData, setFormData] = useState({ email: '', password: '', firstName: '', lastName: '', role: 'VIEWER' });
+  const [formData, setFormData] = useState(EMPTY_FORM);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-users'],
@@ -42,7 +44,7 @@ export default function AdminUsersPage() {
   });
 
   const createMutation = useMutation({
-    mutationFn: async (data: typeof formData) => api.post('/admin-users', data),
+    mutationFn: async (data: Omit<typeof formData, 'isActive'>) => api.post('/admin-users', data),
     onSuccess: () => { toast.success('User created'); queryClient.invalidateQueries({ queryKey: ['admin-users'] }); closeModal(); },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
@@ -59,13 +61,13 @@ export default function AdminUsersPage() {
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
-  const closeModal = () => { setShowModal(false); setEditingUser(null); setFormData({ email: '', password: '', firstName: '', lastName: '', role: 'VIEWER' }); };
+  const closeModal = () => { setShowModal(false); setEditingUser(null); setFormData(EMPTY_FORM); };
 
-  const openCreateModal = () => { setEditingUser(null); setFormData({ email: '', password: '', firstName: '', lastName: '', role: 'VIEWER' }); setShowModal(true); };
+  const openCreateModal = () => { setEditingUser(null); setFormData(EMPTY_FORM); setShowModal(true); };
 
   const openEditModal = (user: AdminUser) => {
     setEditingUser(user);
-    setFormData({ email: user.email, password: '', firstName: user.firstName, lastName: user.lastName, role: user.role });
+    setFormData({ email: user.email, password: '', firstName: user.firstName, lastName: user.lastName, role: user.role, isActive: user.isActive });
     setShowModal(true);
   };
 
@@ -75,8 +77,13 @@ export default function AdminUsersPage() {
       const { password, email, ...rest } = formData;
       updateMutation.mutate({ id: editingUser.id, data: rest });
     } else {
-      createMutation.mutate(formData);
+      const { isActive, ...newUser } = formData;
+      createMutation.mutate(newUser);
     }
+  };
+
+  const handleDelete = (user: AdminUser) => {
+    if (window.confirm(`Delete ${user.firstName} ${user.lastName} (${user.email})? This can't be undone.`)) deleteMutation.mutate(user.id);
   };
 
   const canManageUsers = currentUser?.role === 'SUPER_ADMIN' || currentUser?.role === 'ADMIN';
@@ -116,9 +123,9 @@ export default function AdminUsersPage() {
                   <td>
                     {canManageUsers && user.id !== currentUser?.id && (
                       <div className="flex gap-2">
-                        <button onClick={() => openEditModal(user)} className="text-gray-400 hover:text-gray-600"><PencilIcon className="h-5 w-5" /></button>
+                        <button onClick={() => openEditModal(user)} title={`Edit ${user.email}`} className="text-gray-400 hover:text-gray-600"><PencilIcon className="h-5 w-5" /></button>
                         {currentUser?.role === 'SUPER_ADMIN' && user.role !== 'SUPER_ADMIN' && (
-                          <button onClick={() => deleteMutation.mutate(user.id)} className="text-red-400 hover:text-red-600"><TrashIcon className="h-5 w-5" /></button>
+                          <button onClick={() => handleDelete(user)} title={`Delete ${user.email}`} className="text-red-400 hover:text-red-600"><TrashIcon className="h-5 w-5" /></button>
                         )}
                       </div>
                     )}
@@ -168,6 +175,15 @@ export default function AdminUsersPage() {
                     {currentUser?.role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">Super Admin</option>}
                   </select>
                 </div>
+                {editingUser && (
+                  <div>
+                    <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                      <input type="checkbox" checked={formData.isActive} onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })} />
+                      Active
+                    </label>
+                    <p className="mt-1 text-sm text-gray-500">Switched off, they can't sign in. Their name stays in the history.</p>
+                  </div>
+                )}
                 <div className="flex gap-3 pt-4">
                   <button type="button" onClick={closeModal} className="btn btn-secondary flex-1">Cancel</button>
                   <button type="submit" className="btn btn-primary flex-1">{editingUser ? 'Update' : 'Create'}</button>

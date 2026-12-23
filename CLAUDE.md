@@ -58,6 +58,8 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
 - Guard every admin route with `authenticate` plus a role helper from
   `server/src/middleware/auth.ts`: `requireSuperAdmin` (tiers, features, admin users),
   `requireAdmin` (licences, pharmacies, audit), `requireSupport` (dashboard/read).
+- An admin user with a history (audit entries, licences they made) can't be deleted (409):
+  they are switched off (Active, on the edit form), so the history keeps their name.
 - Public licence endpoints (`/api/public/license/*`) are unauthenticated: keep inputs
   validated, responses minimal, and the public rate limiter on them.
 - Feature keys and tier codes are consumed by the desktop app
