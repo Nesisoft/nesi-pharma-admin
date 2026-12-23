@@ -128,9 +128,15 @@ database. There is no CI yet: run `npm test` and `npm run build` before opening 
   per address, and BEFORE the password is checked, under the row's lock, so tries sent
   together can't pass the lock. Anything new that checks an admin's password calls
   `countPasswordAttempt` first and writes `CLEAR_LOCKOUT` once it is right.
-- Never run `npm run db:seed` on a database in use: it rewrites the tiers and features and
-  resets which features each plan includes, undoing Tier Configs edits. In production it
-  refuses to run without `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the defaults are public).
+- Never run `npm run db:seed` on a database in use: it puts back deleted tiers and the
+  built-in features' names, descriptions and categories. It creates only the tiers that are
+  missing and leaves the others, with their features, alone: prices, limits and features are
+  the Tier Configs page's, so never add code that writes them from a typed-in list. In
+  production it refuses to run without `ADMIN_EMAIL` and `ADMIN_PASSWORD` (the defaults are
+  public).
+- The server refuses compressed request bodies (`inflate: false` in `server/src/app.ts`, 415):
+  nothing that calls it sends one. Keep it on any body parser added.
+- Keep packages current: run `npm audit --omit=dev` in `server` and `client` before opening a PR.
 - `TRUST_PROXY` (hops in front of the server) decides `req.ip` for the rate limiters and
   audit logs: Vercel, Cloudflare and Render's own. Check it with `GET /api/health` through
   the site, which returns `ip`: the lowest number that shows your own address. Per address

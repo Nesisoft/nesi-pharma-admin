@@ -317,6 +317,7 @@ async function main() {
   for (const config of tierConfigs) {
     const existing = await prisma.licenseTierConfig.findUnique({
       where: { code: config.code },
+      include: { _count: { select: { tierFeatures: true } } },
     });
 
     if (!existing) {
@@ -326,28 +327,20 @@ async function main() {
       tierIdMap[config.code] = tierConfig.id;
       console.log(`  Created tier config: ${config.name}`);
     } else {
-      const tierConfig = await prisma.licenseTierConfig.update({
-        where: { code: config.code },
-        data: config,
-      });
-      tierIdMap[config.code] = tierConfig.id;
-      console.log(`  Updated tier config: ${config.name}`);
+      // Its prices, limits and features are edited on the Tier Configs page.
+      // One without any feature row was never finished: it gets its features.
+      if (existing._count.tierFeatures === 0) tierIdMap[config.code] = existing.id;
+      console.log(`  Tier config already exists, left as it is: ${config.name}`);
     }
   }
 
-  // Create tier-feature associations
+  // Create tier-feature associations, for the tiers that have none yet
   console.log('Creating tier-feature associations...');
 
   for (const tierCode of Object.keys(tierIdMap)) {
     const tierId = tierIdMap[tierCode];
     const enabledFeatures = tierFeatureMapping[tierCode] || [];
 
-    // Delete existing tier features for this tier
-    await prisma.tierFeature.deleteMany({
-      where: { tierId },
-    });
-
-    // Create new tier features
     for (const featureKey of Object.keys(featureMap)) {
       const featureId = featureMap[featureKey];
       const isEnabled = enabledFeatures.includes(featureKey);

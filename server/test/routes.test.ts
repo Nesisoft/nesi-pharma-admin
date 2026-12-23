@@ -3,6 +3,7 @@
 import { db } from './helpers/fakePrisma';
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import app from '../src/app';
@@ -82,6 +83,31 @@ test('feature categories: anyone signed in reads them, only super admins change 
   const bySuperAdmin = await post('/api/feature-categories', { key: 'tools', name: 'Tools' }, tokenFor('SUPER_ADMIN'));
   assert.equal(bySuperAdmin.status, 201);
   assert.equal(bySuperAdmin.body.data.key, 'tools');
+});
+
+test('plans change only through their own page: there is no action that puts typed-in ones back', async () => {
+  const basic = db.insert('licenseTierConfig', { code: 'BASIC', name: 'Basic', price: 0, maxUsers: 1, maxProducts: 50 });
+  const answer = await post('/api/tier-configs/reset', {}, tokenFor('SUPER_ADMIN'));
+  assert.equal(answer.status, 404);
+  assert.equal(db.table('licenseTierConfig').find((tier) => tier.id === basic.id)!.maxProducts, 50);
+  assert.deepEqual(db.table('licenseTierConfig').map((tier) => tier.code).sort(), ['BASIC', 'GOLD_TIER']);
+});
+
+test('a body that is compressed or not JSON is refused as the request\'s fault, and never logged', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const send = async (body: string | Buffer, headers: Record<string, string> = {}) => {
+    const response = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...headers },
+      body,
+    });
+    return { status: response.status, body: await response.json() };
+  };
+  const compressed = await send(gzipSync(JSON.stringify({ email: 'a@example.com', password: 'x' })), { 'Content-Encoding': 'gzip' });
+  assert.equal(compressed.status, 415);
+  assert.equal(compressed.body.success, false);
+  assert.equal((await send('{"password":"secret"')).status, 400);
+  assert.equal(log.mock.callCount(), 0);
 });
 
 test('a public refusal carries its code through the app', async () => {

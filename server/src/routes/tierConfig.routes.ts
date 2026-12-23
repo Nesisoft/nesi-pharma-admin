@@ -13,10 +13,6 @@ router.get('/', requireAdmin, tierConfigController.getTierConfigs);
 // Create new tier configuration (super admin only)
 router.post('/', requireSuperAdmin, tierConfigController.createTierConfig);
 
-// Reset tier configurations to defaults (super admin only)
-// This must be before /:code to avoid matching "reset" as a code
-router.post('/reset', requireSuperAdmin, tierConfigController.resetTierConfigs);
-
 // Reorder tiers (super admin only)
 router.post('/reorder', requireSuperAdmin, tierConfigController.reorderTiers);
 

@@ -627,120 +627,6 @@ export async function syncTierFeatures(req: Request, res: Response): Promise<voi
 }
 
 /**
- * Create or reset default tier configurations
- */
-export async function resetTierConfigs(req: Request, res: Response): Promise<void> {
-  try {
-    const defaultConfigs = [
-      {
-        code: 'BASIC',
-        name: 'Basic',
-        description: 'Free tier with essential features for small pharmacies',
-        price: 0,
-        currency: 'GHS',
-        durationDays: 0,
-        maxUsers: 1,
-        maxProducts: 500,
-        maxTransactions: null,
-        maxBranches: 1,
-        maxActivations: 1,
-        maxPcs: 1,
-        isDefault: true,
-        displayOrder: 0,
-        color: '#6B7280', // Gray
-      },
-      {
-        code: 'STANDARD',
-        name: 'Standard',
-        description: 'Enhanced features for growing pharmacies - 1 branch, up to 3 users',
-        price: 500,
-        currency: 'GHS',
-        durationDays: 365,
-        maxUsers: 3,
-        maxProducts: 5000,
-        maxTransactions: null,
-        maxBranches: 1,
-        maxActivations: 3,
-        maxPcs: 1,
-        isDefault: true,
-        displayOrder: 1,
-        color: '#3B82F6', // Blue
-      },
-      {
-        code: 'PROFESSIONAL',
-        name: 'Professional',
-        description: 'Advanced features for established pharmacies - 3 branches, up to 10 users',
-        price: 1200,
-        currency: 'GHS',
-        durationDays: 365,
-        maxUsers: 10,
-        maxProducts: null,
-        maxTransactions: null,
-        maxBranches: 3,
-        maxActivations: 9,
-        maxPcs: 3,
-        isDefault: true,
-        displayOrder: 2,
-        color: '#10B981', // Green
-      },
-      {
-        code: 'ENTERPRISE',
-        name: 'Enterprise',
-        description: 'Full-featured solution for pharmacy chains - unlimited branches and users',
-        price: 3000,
-        currency: 'GHS',
-        durationDays: 365,
-        maxUsers: null,
-        maxProducts: null,
-        maxTransactions: null,
-        maxBranches: null,
-        maxActivations: null,
-        maxPcs: null, // Unlimited
-        isDefault: true,
-        displayOrder: 3,
-        color: '#8B5CF6', // Purple
-      },
-    ];
-
-    for (const config of defaultConfigs) {
-      await prisma.licenseTierConfig.upsert({
-        where: { code: config.code },
-        update: config,
-        create: config,
-      });
-    }
-
-    // Create audit log
-    await prisma.auditLog.create({
-      data: {
-        action: AuditAction.UPDATE,
-        entityType: 'LicenseTierConfig',
-        adminUserId: req.user?.id,
-        description: 'Reset default tier configurations',
-        ipAddress: req.ip,
-        userAgent: req.headers['user-agent'],
-      },
-    });
-
-    const tiers = await prisma.licenseTierConfig.findMany({
-      orderBy: [{ displayOrder: 'asc' }, { price: 'asc' }],
-      include: {
-        tierFeatures: {
-          include: {
-            feature: true,
-          },
-        },
-      },
-    });
-
-    sendSuccess(res, tiers, 'Tier configurations reset to defaults');
-  } catch (error) {
-    console.error('Reset tier configs error:', error);
-    sendError(res, 'Failed to reset tier configurations', 500);
-  }
-}
-
-/**
  * Get features for a specific tier
  */
 export async function getTierFeatures(req: Request, res: Response): Promise<void> {
@@ -831,7 +717,6 @@ export default {
   restoreTierConfig,
   updateTierFeatures,
   syncTierFeatures,
-  resetTierConfigs,
   getTierFeatures,
   reorderTiers,
 };
