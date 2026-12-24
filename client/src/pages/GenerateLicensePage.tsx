@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import api, { getErrorMessage } from '@/lib/api';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
@@ -37,8 +37,11 @@ const tierColors: Record<string, string> = {
 
 export default function GenerateLicensePage() {
   const navigate = useNavigate();
-  const [selectedTierCode, setSelectedTierCode] = useState<string>('STANDARD');
-  const [pharmacyId, setPharmacyId] = useState('');
+  // From the Requests page: the pharmacy added from a request, and the plan asked for
+  const [searchParams] = useSearchParams();
+  const askedPharmacy = searchParams.get('pharmacy') ?? '';
+  const [selectedTierCode, setSelectedTierCode] = useState<string>(searchParams.get('plan') || 'STANDARD');
+  const [pharmacyId, setPharmacyId] = useState(askedPharmacy);
   const [durationDays, setDurationDays] = useState(365);
   const [maxActivations, setMaxActivations] = useState(1);
   const [notes, setNotes] = useState('');
@@ -62,6 +65,15 @@ export default function GenerateLicensePage() {
       return response.data.data;
     },
   });
+
+  // The list holds the newest 100: the one asked for may not be among them
+  const missing = Boolean(askedPharmacy && pharmacies && !pharmacies.some((one) => one.id === askedPharmacy));
+  const { data: other } = useQuery<Pharmacy>({
+    queryKey: ['pharmacy', askedPharmacy],
+    queryFn: async () => (await api.get(`/pharmacies/${askedPharmacy}`)).data.data,
+    enabled: missing,
+  });
+  const choices = missing && other ? [other, ...(pharmacies ?? [])] : pharmacies;
 
   // Update defaults when tier changes
   useEffect(() => {
@@ -259,7 +271,7 @@ export default function GenerateLicensePage() {
                   className="input"
                 >
                   <option value="">No assignment (generate unassigned)</option>
-                  {pharmacies?.map((pharmacy) => (
+                  {choices?.map((pharmacy) => (
                     <option key={pharmacy.id} value={pharmacy.id}>
                       {pharmacy.name} ({pharmacy.email})
                     </option>

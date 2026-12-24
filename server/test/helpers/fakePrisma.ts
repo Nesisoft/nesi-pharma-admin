@@ -44,6 +44,7 @@ const TABLES: Record<string, string> = {
   featureCategory: 'featureCategories',
   pharmacy: 'pharmacies',
   auditLog: 'auditLogs',
+  websiteRequest: 'websiteRequests',
   adminUser: 'adminUsers',
 };
 const MODEL_OF_TABLE: Record<string, string> = Object.fromEntries(
@@ -81,6 +82,9 @@ const RELATIONS: Record<string, Record<string, Relation>> = {
     licenses: { kind: 'many', table: 'licenses', local: 'id', foreign: 'pharmacyId' },
     activations: { kind: 'many', table: 'licenseActivations', local: 'id', foreign: 'pharmacyId' },
   },
+  websiteRequest: {
+    pharmacy: { kind: 'one', table: 'pharmacies', local: 'pharmacyId', foreign: 'id' },
+  },
   auditLog: {
     adminUser: { kind: 'one', table: 'adminUsers', local: 'adminUserId', foreign: 'id' },
   },
@@ -111,15 +115,17 @@ const DEFAULTS: Record<string, () => Row> = {
     phone: null, address: null, city: null, region: null, country: 'Ghana', registrationNumber: null,
     status: 'PENDING',
   }),
+  websiteRequest: () => ({ status: 'NEW', staffNotes: null, pharmacyId: null }),
   auditLog: () => ({ entityId: null, adminUserId: null, previousValue: null, newValue: null, description: null, ipAddress: null, userAgent: null }),
   adminUser: () => ({ role: 'ADMIN', isActive: true, lastLogin: null, failedSignIns: 0, lockedUntil: null, tokenVersion: 0 }),
 };
-const TIMESTAMPED = new Set(['license', 'licenseTierConfig', 'tierFeature', 'feature', 'featureCategory', 'pharmacy', 'adminUser']);
+const TIMESTAMPED = new Set(['license', 'licenseTierConfig', 'tierFeature', 'feature', 'featureCategory', 'pharmacy', 'adminUser', 'websiteRequest']);
 
 // Unique columns the fake enforces on create, createMany (P2002, or skipped with skipDuplicates) and update
 const UNIQUE: Record<string, string[]> = {
   featureCategory: ['key'],
   pharmacy: ['email', 'registrationNumber'],
+  websiteRequest: ['sendId'],
 };
 /** The unique column another row already has this value in (as in PostgreSQL, any number of rows can have null) */
 const takenBy = (model: string, data: Row, self?: Row) =>

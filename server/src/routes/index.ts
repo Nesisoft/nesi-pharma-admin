@@ -10,6 +10,8 @@ import tierConfigRoutes from './tierConfig.routes';
 import featureRoutes from './feature.routes';
 import featureCategoryRoutes from './featureCategory.routes';
 import cloudRoutes from './cloud.routes';
+import websiteRequestRoutes from './websiteRequest.routes';
+import websiteRequestPublicRoutes from './websiteRequestPublic.routes';
 
 const router = Router();
 
@@ -41,6 +43,7 @@ router.get('/', (_, res) => {
       features: '/api/features',
       'feature-categories': '/api/feature-categories',
       cloud: '/api/cloud',
+      'website-requests': '/api/website-requests',
     },
   });
 });
@@ -53,6 +56,12 @@ router.use('/licenses', licenseRoutes);
 
 // Public license verification routes (for pharmacy app)
 router.use('/public/license', licensePublicRoutes);
+
+// The website's forms: get the free version, request a licence
+router.use('/public/requests', websiteRequestPublicRoutes);
+
+// What they sent (the Requests page)
+router.use('/website-requests', websiteRequestRoutes);
 
 // Pharmacy management routes
 router.use('/pharmacies', pharmacyRoutes);

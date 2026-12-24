@@ -33,9 +33,18 @@ export default {
           900: '#0f172a',
           950: '#020617',
         },
+        // The landing page: black and white, with the colours of the app's icon
+        // (an amber and red capsule on a blue label)
+        capsule: { DEFAULT: '#ffb52e', light: '#ffc861', pale: '#ffe9bf', red: '#c8302c' },
+        label: { DEFAULT: '#1597e0', deep: '#24508f' },
+        coal: { DEFAULT: '#1c1c1c', light: '#2a2a2a' },
+        shelf: { DEFAULT: '#f4f4f4', dark: '#e7e7e7' },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        // The landing page's: headings, and everything else
+        display: ['"Red Hat Display"', 'system-ui', 'sans-serif'],
+        text: ['"Red Hat Text"', 'system-ui', 'sans-serif'],
       },
     },
   },

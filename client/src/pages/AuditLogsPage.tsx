@@ -72,7 +72,7 @@ export default function AuditLogsPage() {
               prev.set('page', '1'); return prev;
             })} className="input w-auto">
               <option value="">All Types</option>
-              {['License', 'Pharmacy', 'AdminUser'].map((t) => (
+              {['License', 'Pharmacy', 'AdminUser', 'WebsiteRequest'].map((t) => (
                 <option key={t} value={t}>{t}</option>
               ))}
             </select>

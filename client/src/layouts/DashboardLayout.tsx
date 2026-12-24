@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import api from '@/lib/api';
 import {
   Bars3Icon,
   XMarkIcon,
@@ -15,13 +17,16 @@ import {
   SparklesIcon,
   PuzzlePieceIcon,
   CloudIcon,
+  InboxIcon,
 } from '@heroicons/react/24/outline';
 import { Menu, Transition } from '@headlessui/react';
 import { Fragment } from 'react';
 import clsx from 'clsx';
 
-const navigation = [
+const REQUESTS = '/requests';
+const menu = [
   { name: 'Dashboard', href: '/', icon: HomeIcon },
+  { name: 'Requests', href: REQUESTS, icon: InboxIcon },
   { name: 'Licenses', href: '/licenses', icon: KeyIcon },
   { name: 'License Tiers', href: '/tier-configs', icon: SparklesIcon },
   { name: 'Features', href: '/features', icon: PuzzlePieceIcon },
@@ -36,6 +41,16 @@ export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  // The website's forms: people's contact details, which viewers don't see
+  const seesRequests = Boolean(user) && user?.role !== 'VIEWER';
+  const navigation = menu.filter((item) => item.href !== REQUESTS || seesRequests);
+  const { data: newRequests = 0 } = useQuery({
+    queryKey: ['website-requests', 'new-count'],
+    queryFn: async () => (await api.get('/website-requests/new-count')).data.data.count as number,
+    enabled: seesRequests,
+    refetchInterval: 5 * 60 * 1000,
+  });
 
   const handleLogout = () => {
     logout();
@@ -107,6 +122,7 @@ export default function DashboardLayout() {
                               >
                                 <item.icon className="h-6 w-6 shrink-0" />
                                 {item.name}
+                                {item.href === REQUESTS && <NewCount count={newRequests} />}
                               </NavLink>
                             </li>
                           ))}
@@ -147,6 +163,7 @@ export default function DashboardLayout() {
                       >
                         <item.icon className="h-6 w-6 shrink-0" />
                         {item.name}
+                        {item.href === REQUESTS && <NewCount count={newRequests} />}
                       </NavLink>
                     </li>
                   ))}
@@ -236,5 +253,16 @@ export default function DashboardLayout() {
         </main>
       </div>
     </div>
+  );
+}
+
+/** How many requests nobody has looked at yet */
+function NewCount({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <span className="ml-auto self-center rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-primary-700">
+      {count > 99 ? '99+' : count}
+      <span className="sr-only"> new</span>
+    </span>
   );
 }
