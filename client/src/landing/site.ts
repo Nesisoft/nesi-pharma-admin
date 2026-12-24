@@ -17,6 +17,10 @@ export const CONTACT = {
 };
 export const PHONE_LINK = `tel:${CONTACT.phone.replace(/\s/g, '')}`;
 
+// Plans whose card says "Let's talk" in place of the price: a pharmacy with several
+// branches needs a conversation first (owner's decision 2026-12-24)
+export const PRICE_ON_REQUEST = new Set(['ENTERPRISE']);
+
 // The plan features the desktop app implements: keep in sync with APP_FEATURE_KEYS in
 // ../nesi-pharma/src/config/features.js. The plans section lists only these (plus
 // support features), not catalogue entries the app doesn't have yet: cloudSync waits

@@ -1,19 +1,18 @@
 import { CheckIcon } from '@heroicons/react/24/outline';
 import { button } from './buttons';
 import type { Asked } from './RequestDialog';
-import { APP_FEATURE_KEYS } from './site';
+import { APP_FEATURE_KEYS, PRICE_ON_REQUEST } from './site';
 import { isFreePlan, type CatalogueFeature, type Plan, type PlansState } from './usePlans';
 
 const FEATURES_PER_CARD = 8;
 
-function formatPrice(price: string, currency: string): string | null {
-  const amount = Number(price);
-  if (!Number.isFinite(amount)) return null;
-  if (amount === 0) return 'Free';
+/** "GHS 2,999" for every visitor: a browser set to Ghana would write GH₵, unlike the rest of the page */
+function formatAmount(amount: number, currency: string): string {
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat('en-GH', {
       style: 'currency',
       currency,
+      currencyDisplay: 'code',
       maximumFractionDigits: Number.isInteger(amount) ? 0 : 2,
     }).format(amount);
   } catch {
@@ -22,11 +21,31 @@ function formatPrice(price: string, currency: string): string | null {
   }
 }
 
-function periodText(days: number): string {
-  if (days >= 360 && days <= 366) return 'per year';
-  if (days >= 28 && days <= 31) return 'per month';
-  if (days > 0 && days % 30 === 0 && days < 360) return `per ${days / 30} months`;
-  return `for ${days} days`;
+/** How many months a plan's price pays for; null when it isn't a number of whole months */
+function monthsPaid(days: number): number | null {
+  if (days >= 360 && days <= 366) return 12;
+  if (days >= 28 && days <= 31) return 1;
+  return days > 0 && days % 30 === 0 ? days / 30 : null;
+}
+
+/**
+ * A plan's price as its card shows it: what a month costs, and right under it
+ * what is really paid and how often. The month is rounded up, never down, so
+ * twelve of them are never less than the year.
+ */
+function priceOf(plan: Plan): { price: string; notes: string[] } {
+  if (PRICE_ON_REQUEST.has(plan.code)) return { price: "Let's talk", notes: ['We agree a price', 'for your branches'] };
+  if (isFreePlan(plan)) return { price: 'Free', notes: ['No licence key needed'] };
+  const amount = Number(plan.price);
+  if (!Number.isFinite(amount)) return { price: 'Contact us', notes: [] };
+  const whole = formatAmount(amount, plan.currency);
+  const months = monthsPaid(plan.durationDays);
+  if (months === null) return { price: whole, notes: [`for ${plan.durationDays} days`] };
+  if (months === 1) return { price: whole, notes: ['a month'] };
+  return {
+    price: formatAmount(Math.ceil(amount / months), plan.currency),
+    notes: ['a month', `Paid ${months === 12 ? 'yearly' : `every ${months} months`}, ${whole}`],
+  };
 }
 
 function limitText(value: number, one: string, many: string): string {
@@ -99,17 +118,23 @@ function PlanCards({ plans, catalogue, onAsk }: { plans: Plan[]; catalogue: Cata
         const previous = index > 0 ? plans[index - 1] : null;
         const included = shown.filter((feature) => plan.features[feature.key]);
         const listed = previous ? included.filter((feature) => !previous.features[feature.key]) : included;
-        const price = formatPrice(plan.price, plan.currency);
+        const { price, notes } = priceOf(plan);
         const isFree = isFreePlan(plan);
 
         return (
           <article key={plan.code} className="flex flex-col rounded-3xl bg-shelf p-6 xl:p-7">
             <h3 className="font-display text-xl font-bold">{plan.name}</h3>
             <p className="mt-3">
-              <span className="block font-display text-3xl font-black xl:text-4xl">{price ?? 'Contact us'}</span>
-              <span className="text-black/70">{isFree ? 'No licence key needed' : periodText(plan.durationDays)}</span>
+              <span className="block font-display text-3xl font-black xl:text-4xl">{price}</span>
+              {/* As tall as two lines here and three below, so the buttons beside each other line up */}
+              <span className="block text-black/75 lg:min-h-[3rem]">
+                {notes.map((note) => (
+                  <span key={note} className="block">
+                    {note}
+                  </span>
+                ))}
+              </span>
             </p>
-            {/* As tall as three lines, so the buttons beside each other line up */}
             <p className="mt-3 text-black/75 lg:min-h-[4.5rem]">{plan.description}</p>
 
             <button
