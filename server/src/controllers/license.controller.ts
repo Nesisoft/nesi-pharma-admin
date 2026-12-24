@@ -28,6 +28,7 @@ import {
 } from '../utils/licenseRenewal';
 import { LICENCE_TX_OPTIONS, countActiveActivations, lockLicence } from '../utils/licenseTx';
 import { limitFrom, pageFrom } from '../utils/queryNumbers';
+import { ACTIVATIONS_PROBLEM, activationsFrom, planActivations } from '../utils/activations';
 import { appVersionOf } from '../utils/appVersion';
 
 const ENUM_TIERS: string[] = Object.values(LicenseTier);
@@ -239,7 +240,11 @@ export async function generateLicense(req: Request, res: Response): Promise<void
 
     // Use tier config defaults if not explicitly provided
     const licenseDurationDays = durationDays ?? tierConfig?.durationDays ?? 365;
-    const licenseMaxActivations = maxActivations ?? tierConfig?.maxActivations ?? 1;
+    const licenseMaxActivations = activationsFrom(maxActivations ?? planActivations(tierConfig.maxActivations));
+    if (licenseMaxActivations === null) {
+      sendError(res, ACTIVATIONS_PROBLEM, 400);
+      return;
+    }
 
     // Determine the enum tier for backwards compatibility (custom plans: BASIC)
     const enumTier = enumTierFor(selectedTierCode);
@@ -357,7 +362,11 @@ export async function generateBulkLicenses(req: Request, res: Response): Promise
 
     // Use tier config defaults if not explicitly provided
     const licenseDurationDays = durationDays ?? tierConfig?.durationDays ?? 365;
-    const licenseMaxActivations = maxActivations ?? tierConfig?.maxActivations ?? 1;
+    const licenseMaxActivations = activationsFrom(maxActivations ?? planActivations(tierConfig.maxActivations));
+    if (licenseMaxActivations === null) {
+      sendError(res, ACTIVATIONS_PROBLEM, 400);
+      return;
+    }
 
     // Determine the enum tier for backwards compatibility (custom plans: BASIC)
     const enumTier = enumTierFor(selectedTierCode);
@@ -425,7 +434,7 @@ export async function generateBulkLicenses(req: Request, res: Response): Promise
 /**
  * Update license details
  *
- * Notes, pharmacy, seats (maxActivations), the cached features, and the term
+ * Notes, pharmacy, seats (maxActivations, -1 for unlimited), the cached features, and the term
  * (durationDays) while the licence has never been activated. The status is
  * not changed here: Renew / extend, Suspend, Lift suspension and Revoke each
  * have their own rules. The audit row records only what changed.
@@ -478,9 +487,9 @@ export async function updateLicense(req: Request, res: Response): Promise<void> 
       change('durationDays', days);
     }
     if (maxActivations !== undefined && maxActivations !== null && maxActivations !== existing.maxActivations) {
-      const seats = Number(maxActivations);
-      if (!Number.isInteger(seats) || seats < 1 || seats > 1000) {
-        sendError(res, 'The number of PCs must be a whole number from 1 to 1000.', 400);
+      const seats = activationsFrom(maxActivations);
+      if (seats === null) {
+        sendError(res, ACTIVATIONS_PROBLEM, 400);
         return;
       }
       change('maxActivations', seats);

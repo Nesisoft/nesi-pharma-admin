@@ -103,8 +103,13 @@ merge only once it has passed.
   and Enterprise) lets other PCs in a pharmacy connect to its main PC, and the plan's
   `maxPcs` limit (Tier Configs "Max PCs (LAN)") caps how many PCs, the main PC included.
   It is not `maxActivations`, which counts licence activations: the PCs that connect don't
-  activate the licence. The landing page lists `multiPc`, which the desktop app has since 1.7.0
+  activate the licence. `maxPcs` is counted by each main PC, so for each branch. The landing
+  page lists `multiPc`, which the desktop app has since 1.7.0
   (`APP_FEATURE_KEYS` in `client/src/landing/site.ts`); `cloudSync` waits for the cloud.
+- Activations (`server/src/utils/activations.ts`): a licence's `maxActivations` is one main PC for
+  each branch. A licence keeps its own number, copied from the plan when it is made (a plan's
+  empty limit is `-1` on the licence: unlimited) and changed on its page (Change). Compare it only
+  with `activationsUsedUp`: a plain `>=` would refuse every PC of an unlimited licence.
 - The landing page's prices (owner's decision 2026-12-24, `landing/PlansSection.tsx`): a month's
   price, rounded up, always with what is really paid under it ("Paid yearly, GHS 999");
   `PRICE_ON_REQUEST` in `landing/site.ts` lists the plans that say "Let's talk" instead. The

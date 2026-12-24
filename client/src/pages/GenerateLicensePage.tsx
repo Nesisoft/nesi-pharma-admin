@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import api, { getErrorMessage } from '@/lib/api';
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import ActivationsField from '@/components/licence/ActivationsField';
+import { activationsText, planActivations } from '@/lib/licence';
 import toast from 'react-hot-toast';
 import { ArrowLeftIcon, KeyIcon, ClipboardDocumentIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
@@ -43,7 +45,7 @@ export default function GenerateLicensePage() {
   const [selectedTierCode, setSelectedTierCode] = useState<string>(searchParams.get('plan') || 'STANDARD');
   const [pharmacyId, setPharmacyId] = useState(askedPharmacy);
   const [durationDays, setDurationDays] = useState(365);
-  const [maxActivations, setMaxActivations] = useState(1);
+  const [maxActivations, setMaxActivations] = useState<number | null>(1);
   const [notes, setNotes] = useState('');
   const [bulkMode, setBulkMode] = useState(false);
   const [bulkCount, setBulkCount] = useState(5);
@@ -81,7 +83,7 @@ export default function GenerateLicensePage() {
       const selectedTier = tierConfigs.find((t) => t.code === selectedTierCode);
       if (selectedTier) {
         setDurationDays(selectedTier.durationDays || 365);
-        setMaxActivations(selectedTier.maxActivations || 1);
+        setMaxActivations(planActivations(selectedTier.maxActivations));
       }
     }
   }, [selectedTierCode, tierConfigs]);
@@ -143,6 +145,8 @@ export default function GenerateLicensePage() {
 
   // Filter to only show paid tiers (not BASIC)
   const paidTiers = tierConfigs?.filter((t) => t.code !== 'BASIC' && t.isActive) || [];
+
+  const chosenTier = tierConfigs?.find((t) => t.code === selectedTierCode);
 
   const formatPrice = (price: number, currency: string) => {
     return `${currency} ${price.toLocaleString()}/year`;
@@ -296,21 +300,11 @@ export default function GenerateLicensePage() {
             </div>
 
             {/* Max Activations */}
-            <div>
-              <label htmlFor="maxActivations" className="label">Maximum Activations</label>
-              <input
-                id="maxActivations"
-                type="number"
-                min={1}
-                max={100}
-                value={maxActivations}
-                onChange={(e) => setMaxActivations(parseInt(e.target.value) || 1)}
-                className="input"
-              />
-              <p className="mt-1 text-sm text-gray-500">
-                Default from tier: {tierConfigs?.find((t) => t.code === selectedTierCode)?.maxActivations || 1} activations
-              </p>
-            </div>
+            <ActivationsField
+              value={maxActivations}
+              onChange={setMaxActivations}
+              hint={chosenTier && `Default from tier: ${activationsText(planActivations(chosenTier.maxActivations))}.`}
+            />
 
             {/* Notes */}
             <div>

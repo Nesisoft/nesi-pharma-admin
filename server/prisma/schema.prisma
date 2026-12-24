@@ -177,7 +177,7 @@ model License {
   durationDays    Int           @default(365) // License duration in days
 
   // Limits
-  maxActivations  Int           @default(1)
+  maxActivations  Int           @default(1) // PCs that can activate it: one main PC for each branch (-1 = unlimited)
   currentActivations Int        @default(0)
 
   // Pharmacy association

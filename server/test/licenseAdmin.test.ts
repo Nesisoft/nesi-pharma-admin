@@ -365,6 +365,63 @@ describe('lists and the dashboard use the effective status', () => {
   });
 });
 
+describe('how many PCs can activate a licence', () => {
+  const seats = () => db.table('license').map((l) => l.maxActivations);
+  const generate = (body: Record<string, unknown>) => call(admin.generateLicense, { body: { tierCode: 'ENTERPRISE', ...body } });
+
+  test('a plan without a limit makes unlimited licences: a pharmacy activates each branch', async () => {
+    seedPlan('ENTERPRISE');
+    const one = await generate({});
+    assert.equal(one.status, 201);
+    assert.equal(one.body.data.maxActivations, -1);
+    for (const pc of ['branch-1', 'branch-2', 'branch-3']) {
+      assert.equal((await activate(one.body.data.licenseKey, pc)).status, 200, pc);
+    }
+    assert.equal(activeSeats(one.body.data.id).length, 3);
+
+    await call(admin.generateBulkLicenses, { body: { tierCode: 'ENTERPRISE', count: 2 } });
+    assert.deepEqual(seats(), [-1, -1, -1]);
+  });
+
+  test("a plan's own number, or the one asked for, is kept", async () => {
+    seedPlan('ENTERPRISE', { customers: true }, { maxActivations: 3 });
+    await generate({});
+    await generate({ maxActivations: 5 });
+    await generate({ maxActivations: -1 });
+    assert.deepEqual(seats(), [3, 5, -1]);
+  });
+
+  test('a number that makes no sense is refused, and no licence is made', async () => {
+    seedPlan('ENTERPRISE');
+    for (const maxActivations of [0, -2, 1.5, 1001, 'many', '', true]) {
+      for (const action of [admin.generateLicense, admin.generateBulkLicenses]) {
+        const answer = await call(action, { body: { tierCode: 'ENTERPRISE', count: 2, maxActivations } });
+        assert.deepEqual([answer.status, answer.body.error], [400, 'The number of activations must be a whole number from 1 to 1000, or unlimited.'], String(maxActivations));
+      }
+    }
+    assert.deepEqual(seats(), []);
+  });
+
+  test('it can be changed on a licence already in use: to unlimited, and back without ending any PC', async () => {
+    const licence = started({ expiresAt: daysFromNow(100) });
+    const edit = (maxActivations: unknown) => call(admin.updateLicense, { params: { id: licence.id }, body: { maxActivations } });
+    assert.equal((await activate(licence.licenseKey, 'branch-1')).status, 200);
+    assert.equal((await activate(licence.licenseKey, 'branch-2')).body.code, 'ACTIVATION_LIMIT_REACHED');
+
+    assert.equal((await edit(-1)).status, 200);
+    assert.equal((await activate(licence.licenseKey, 'branch-2')).status, 200);
+    const audit = db.table('auditLog').find((row) => row.action === 'UPDATE')!;
+    assert.deepEqual([audit.previousValue, audit.newValue], [{ maxActivations: 1 }, { maxActivations: -1 }]);
+
+    assert.equal((await edit(1)).status, 200);
+    assert.equal(activeSeats(licence.id).length, 2);
+    assert.equal((await activate(licence.licenseKey, 'branch-1')).status, 200);
+    assert.equal((await activate(licence.licenseKey, 'branch-3')).body.code, 'ACTIVATION_LIMIT_REACHED');
+    assert.equal((await edit(0)).status, 400);
+    assert.equal(licenceRow(licence.id).maxActivations, 1);
+  });
+});
+
 describe('licence keys', () => {
   test('a custom plan gets keys that validate (and so can be activated)', async () => {
     seedPlan('PLATINUM_PLUS');
