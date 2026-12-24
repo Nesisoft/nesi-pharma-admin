@@ -68,6 +68,12 @@ merge only once it has passed.
   the live server only while the variable isn't set there.
 - Render's build runs `npm run db:deploy` (`server/scripts/migrate.ts`) against production and then
   `prisma/seed-if-empty.ts` (seeds only a database without admin users).
+- Search engines: `client/public/robots.txt` and `sitemap.xml`, the canonical link and the
+  WebSite + SoftwareApplication JSON-LD in `client/index.html`, and `X-Robots-Tag: noindex` on
+  `/admin` in `client/vercel.json` all name the landing page's one address;
+  `client/src/seo.test.ts` fails when they disagree. Don't block `/admin` in robots.txt: the
+  crawler would then never read its noindex. Keep prices out of the JSON-LD (Tier Configs data).
+  The site is in Google through a Search Console Domain property for `nesisoft.com` (README, Hosting).
 
 ## Conventions
 

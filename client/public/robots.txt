@@ -1,0 +1,8 @@
+# adurofie.nesisoft.com - checked by client/src/seo.test.ts
+# /admin is not blocked here on purpose: it answers X-Robots-Tag: noindex
+# (vercel.json), which a crawler can only read if it may fetch the page.
+# /api/ is data, and a crawl of it would wake the sleeping Render server.
+User-agent: *
+Disallow: /api/
+
+Sitemap: https://adurofie.nesisoft.com/sitemap.xml

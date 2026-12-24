@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The site's public pages: the landing page is the only one (/admin is the admin app).
+     Each <loc> must match that page's canonical link in index.html (client/src/seo.test.ts). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://adurofie.nesisoft.com/</loc></url>
+</urlset>
