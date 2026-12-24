@@ -43,6 +43,19 @@ enum PharmacyStatus {
   DEACTIVATED
 }
 
+// What a visitor asked for on the website's forms
+enum WebsiteRequestKind {
+  FREE_VERSION
+  LICENCE
+}
+
+enum WebsiteRequestStatus {
+  NEW
+  CONTACTED
+  DONE
+  CLOSED
+}
+
 enum AuditAction {
   CREATE
   UPDATE
@@ -101,8 +114,48 @@ model Pharmacy {
   // Relations
   licenses        License[]
   activations     LicenseActivation[]
+  websiteRequests WebsiteRequest[]
 
   @@map("pharmacies")
+}
+
+// ==================== WEBSITE REQUESTS ====================
+
+// The website's two forms: get the free version, and request a licence
+// (utils/websiteRequests.ts). People's contact details: only what the forms ask.
+model WebsiteRequest {
+  id              String               @id @default(uuid())
+  // Made by the visitor's browser for one filled-in form, so sending it again
+  // after a lost answer doesn't add it twice
+  sendId          String               @unique
+  kind            WebsiteRequestKind
+  status          WebsiteRequestStatus @default(NEW)
+
+  name            String
+  pharmacyName    String
+  phone           String
+  email           String
+  town            String?
+  region          String?
+
+  // A licence only
+  need            String?              // one of REQUEST_NEEDS (utils/websiteRequests.ts)
+  planCode        String?              // a LicenseTierConfig.code; empty: not sure yet
+  pcs             Int?
+  branches        Int?
+  message         String?
+
+  // Ours
+  staffNotes      String?
+  pharmacyId      String?              // the pharmacy added from it
+  pharmacy        Pharmacy?            @relation(fields: [pharmacyId], references: [id], onDelete: SetNull)
+
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@map("website_requests")
 }
 
 // ==================== LICENSES ====================
