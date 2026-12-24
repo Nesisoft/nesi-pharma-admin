@@ -43,6 +43,12 @@ merge only once it has passed.
   settings in `site.ts`) at `/` and the admin (`client/src/AdminApp.tsx`, React Router
   `basename="/admin"`) under `/admin`. Admin routes stay relative (`/login`, `/licenses`);
   full-page URLs need `ADMIN_BASE` from `client/src/lib/config.ts`.
+- The landing page's look (owner's decision 2026-12-24: like Sage's product pages, without the
+  green): black, white and light grey with the amber of the capsule in the app's icon
+  (`capsule`, `coal`, `shelf`, `label` in `client/tailwind.config.js`), Red Hat Display and
+  Text, capsule buttons (`landing/buttons.ts`). The admin keeps Inter and its own colours. The
+  app's screens on it are drawn in code with sample data (`landing/Screens.tsx`): no invented
+  customers, quotes or numbers, and nothing the app doesn't do.
 
 ## Hosting
 
@@ -96,8 +102,17 @@ merge only once it has passed.
   and Enterprise) lets other PCs in a pharmacy connect to its main PC, and the plan's
   `maxPcs` limit (Tier Configs "Max PCs (LAN)") caps how many PCs, the main PC included.
   It is not `maxActivations`, which counts licence activations: the PCs that connect don't
-  activate the licence. The landing page lists neither until the desktop app ships LAN
-  (`APP_FEATURE_KEYS` in `client/src/landing/site.ts`).
+  activate the licence. The landing page lists `multiPc`, which the desktop app has since 1.7.0
+  (`APP_FEATURE_KEYS` in `client/src/landing/site.ts`); `cloudSync` waits for the cloud.
+- The website's forms (`landing/RequestDialog.tsx` -> `POST /api/public/requests` ->
+  `WebsiteRequest`, rules in `server/src/utils/websiteRequests.ts`, the names both sides of the
+  site show in `client/src/lib/websiteRequests.ts`): the download button is shown only after a
+  form was sent (or in a browser that sent one before), never as a link on the page. The
+  installer itself stays public on GitHub, so this is a lead form, not a lock. The answer to a
+  visitor is only "received"; `sendId` makes sending again safe, and a filled-in hidden box
+  (`website`) is answered the same and not kept. The details never go into the log or the audit
+  trail. Requests are for `requireSupport` and above (viewers see neither the page nor the
+  count), deleting for admins.
 - A list reads `page`, `limit` and `days` with `server/src/utils/queryNumbers.ts` (at most 100
   rows, 366 days), never `parseInt(req.query...)`.
 - Licence checks (`LicenseVerification`, a row for every check) are kept for a year:

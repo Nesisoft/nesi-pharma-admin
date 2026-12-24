@@ -1,7 +1,10 @@
-import { useNavigate } from 'react-router-dom';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api, { getErrorMessage } from '@/lib/api';
+import LoadingSpinner from '@/components/ui/LoadingSpinner';
+import { REGIONS } from '@/lib/places';
+import type { WebsiteRequest } from '@/lib/websiteRequests';
 import PharmacyForm, { PharmacyDetails, StatusOptions } from '@/components/pharmacies/PharmacyForm';
 
 const TIPS = [
@@ -14,14 +17,30 @@ export default function CreatePharmacyPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  // From the Requests page (?request=): starts with what the visitor typed
+  const requestId = useSearchParams()[0].get('request');
+  const { data: request, isLoading, error } = useQuery({
+    queryKey: ['website-requests', 'one', requestId],
+    queryFn: async () => (await api.get(`/website-requests/${requestId}`)).data.data as WebsiteRequest,
+    enabled: requestId !== null,
+  });
+
   const createMutation = useMutation({
     mutationFn: async (data: PharmacyDetails) => {
       const response = await api.post('/pharmacies', data);
       return response.data;
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       toast.success('Pharmacy created successfully!');
       queryClient.invalidateQueries({ queryKey: ['pharmacies'] });
+      if (request) {
+        try {
+          await api.put(`/website-requests/${request.id}`, { pharmacyId: data.data.id });
+        } catch (linkError) {
+          toast.error(`The pharmacy was added, but its request doesn't show it: ${getErrorMessage(linkError)}`);
+        }
+        queryClient.invalidateQueries({ queryKey: ['website-requests'] });
+      }
       navigate(`/pharmacies/${data.data.id}`);
     },
     onError: (error) => {
@@ -29,10 +48,27 @@ export default function CreatePharmacyPage() {
     },
   });
 
+  if (isLoading) {
+    return <div className="flex h-64 items-center justify-center"><LoadingSpinner size="lg" /></div>;
+  }
+
   return (
     <PharmacyForm
       title="Add New Pharmacy"
-      subtitle="Register a new pharmacy in the system"
+      subtitle={
+        error
+          ? `The request couldn't be read (${getErrorMessage(error)}): type the details here`
+          : request
+            ? `From ${request.name}'s request on the website: check the details first`
+            : 'Register a new pharmacy in the system'
+      }
+      initial={request && {
+        name: request.pharmacyName,
+        email: request.email,
+        phone: request.phone,
+        city: request.town,
+        region: REGIONS.includes(request.region ?? '') ? request.region : '',
+      }}
       statusLabel="Initial Status"
       statuses={['ACTIVE', 'PENDING']}
       submitLabel="Create Pharmacy"

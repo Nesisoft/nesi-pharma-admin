@@ -20,6 +20,7 @@ import SettingsPage from '@/pages/SettingsPage';
 import TierConfigsPage from '@/pages/TierConfigsPage';
 import FeaturesPage from '@/pages/FeaturesPage';
 import CloudPage from '@/pages/CloudPage';
+import RequestsPage from '@/pages/RequestsPage';
 
 // Components
 import LoadingSpinner from '@/components/ui/LoadingSpinner';
@@ -61,6 +62,7 @@ function App() {
         <Route path="licenses" element={<LicensesPage />} />
         <Route path="licenses/generate" element={<GenerateLicensePage />} />
         <Route path="licenses/:id" element={<LicenseDetailPage />} />
+        <Route path="requests" element={<RequestsPage />} />
         <Route path="pharmacies" element={<PharmaciesPage />} />
         <Route path="pharmacies/new" element={<CreatePharmacyPage />} />
         <Route path="pharmacies/:id" element={<PharmacyDetailPage />} />

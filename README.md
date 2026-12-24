@@ -109,7 +109,8 @@ Change the admin password after the first sign-in.
 
 A database made before the migrations (with `prisma db push`) is taken over at the first
 `db:deploy`: when it is exactly what the schema describes, the migrations are marked as
-applied and nothing changes; otherwise it stops and says what differs.
+applied and nothing changes; when all it lacks is what the newest migrations make, those are
+applied; otherwise it stops and says what differs.
 
 #### Backups
 
@@ -165,17 +166,31 @@ holds the build and the rewrites). Don't set `VITE_API_URL`: the site calls `/ap
 own domain. Add the domain `adurofie.nesisoft.com` under Settings > Domains and create the
 DNS record Vercel shows (a CNAME for `adurofie`).
 
-The landing page's Download button offers the newest installer published in the public
-`Nesisoft/adurofie-pms-releases` repository (`client/src/landing/site.ts`), and its plans
-section reads `GET /api/public/license/plans`.
+The landing page has two forms: "Get the free version", whose download button appears once
+the form is sent, and "Request a licence". Both end up on the admin's Requests page
+(below). The download is the newest installer published in the public
+`Nesisoft/adurofie-pms-releases` repository (`client/src/landing/site.ts`, with the phone
+number, email and hours the page shows), and the plans section reads
+`GET /api/public/license/plans`.
+
+## Requests from the website
+
+`POST /api/public/requests` (no sign-in, 20 an hour per address) keeps a form in
+`website_requests`. Admin > Requests lists them, newest first, with a count of the new ones
+in the menu: call, WhatsApp or email the visitor, set the status (New, Contacted, Done,
+Closed), keep notes, then Add as Pharmacy (its form starts filled in) and Generate License
+(with the pharmacy and the plan asked for). Nobody is emailed about a new request.
+
+They are people's contact details. They stay until an admin deletes them; the form tells
+visitors to write to the contact address to have theirs deleted.
 
 ## Admin roles
 
 | Role | Can |
 |---|---|
 | SUPER_ADMIN | Everything: tier configuration, the feature catalogue, creating admin users, switching them off, deleting those without a history and resetting passwords |
-| ADMIN | Generate, edit and revoke licences; manage pharmacies; view and edit (non-admin) staff; audit log |
-| SUPPORT | Dashboard, and view licences and pharmacies |
+| ADMIN | Requests from the website, deleting them included; generate, edit and revoke licences; manage pharmacies; view and edit (non-admin) staff; audit log |
+| SUPPORT | Dashboard, view licences and pharmacies, and answer the website's requests |
 | VIEWER | Sign in and view the feature list only |
 
 ## Public licence API (used by the desktop app)
