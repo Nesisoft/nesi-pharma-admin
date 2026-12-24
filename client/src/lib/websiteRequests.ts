@@ -43,6 +43,8 @@ export interface WebsiteRequest {
   pcs: number | null;
   branches: number | null;
   message: string | null;
+  /** The form's hidden box was filled in, by a spam program or a password manager */
+  possibleSpam: boolean;
   staffNotes: string | null;
   pharmacy: { id: string; name: string } | null;
   createdAt: string;

@@ -23,6 +23,11 @@ export interface WebsiteRequestDetails {
   pcs: number | null;
   branches: number | null;
   message: string | null;
+  /**
+   * The form's hidden box was filled in. People never see it and programs that fill
+   * in every box do, but so can a password manager: kept and marked, never dropped
+   */
+  possibleSpam: boolean;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -94,15 +99,8 @@ export function readWebsiteRequest(body: unknown): Read {
       pcs,
       branches,
       message,
+      possibleSpam: textOf(sent.website) !== '',
     },
     errors: null,
   };
-}
-
-/**
- * The forms have a box that people never see and never fill in. A program that
- * fills in every box it finds gives itself away with it.
- */
-export function isFromProgram(body: unknown): boolean {
-  return textOf((body as Record<string, unknown> | null)?.website) !== '';
 }

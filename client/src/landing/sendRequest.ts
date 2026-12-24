@@ -15,7 +15,7 @@ export interface FormValues {
   pcs: string;
   branches: string;
   message: string;
-  /** Nobody sees this box; a program that fills it in is not kept */
+  /** Nobody sees this box; a form with it filled in is marked as possible spam */
   website: string;
 }
 export type FieldErrors = Partial<Record<keyof FormValues, string>>;

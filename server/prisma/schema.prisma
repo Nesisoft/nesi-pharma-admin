@@ -145,6 +145,9 @@ model WebsiteRequest {
   branches        Int?
   message         String?
 
+  // The box people never see was filled in: a spam program, or a password manager by mistake
+  possibleSpam    Boolean              @default(false)
+
   // Ours
   staffNotes      String?
   pharmacyId      String?              // the pharmacy added from it

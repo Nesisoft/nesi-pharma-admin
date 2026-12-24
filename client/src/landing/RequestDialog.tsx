@@ -215,11 +215,14 @@ function RequestForm({ asked, plans, release }: { asked: Asked; plans: PlansStat
           </Box>
         )}
 
-        {/* Out of sight, and out of reach of the keyboard and screen readers */}
+        {/* Out of sight, and out of reach of the keyboard, screen readers and (the data- ones) password managers */}
         <div className="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
           <label>
             Leave this empty
-            <input name="website" value={values.website} onChange={(e) => set('website', e.target.value)} tabIndex={-1} autoComplete="off" />
+            <input
+              name="website" value={values.website} onChange={(e) => set('website', e.target.value)} tabIndex={-1} autoComplete="off"
+              data-1p-ignore="true" data-lpignore="true" data-bwignore="true"
+            />
           </label>
         </div>
       </fieldset>

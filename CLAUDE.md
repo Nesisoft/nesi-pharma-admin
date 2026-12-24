@@ -116,7 +116,8 @@ merge only once it has passed.
   form was sent (or in a browser that sent one before), never as a link on the page. The
   installer itself stays public on GitHub, so this is a lead form, not a lock. The answer to a
   visitor is only "received"; `sendId` makes sending again safe, and a filled-in hidden box
-  (`website`) is answered the same and not kept. The details never go into the log or the audit
+  (`website`) is answered the same, kept and marked `possibleSpam` (owner's decision 2026-12-24:
+  a password manager can fill it in too, so never drop a form because of it). The details never go into the log or the audit
   trail. Requests are for `requireSupport` and above (viewers see neither the page nor the
   count), deleting for admins.
 - A list reads `page`, `limit` and `days` with `server/src/utils/queryNumbers.ts` (at most 100

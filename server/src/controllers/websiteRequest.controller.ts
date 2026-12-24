@@ -10,7 +10,7 @@ import {
   sendValidationError,
 } from '../utils/apiResponse';
 import { limitFrom, pageFrom } from '../utils/queryNumbers';
-import { isFromProgram, readWebsiteRequest } from '../utils/websiteRequests';
+import { readWebsiteRequest } from '../utils/websiteRequests';
 
 const LONGEST_NOTES = 2000;
 
@@ -24,11 +24,6 @@ const oneOf = <T extends string>(values: Record<string, T>, value: unknown): T |
  */
 export async function createWebsiteRequest(req: Request, res: Response): Promise<void> {
   try {
-    if (isFromProgram(req.body)) {
-      sendCreated(res);
-      return;
-    }
-
     const { details, errors } = readWebsiteRequest(req.body);
     if (errors) {
       sendValidationError(res, errors);
