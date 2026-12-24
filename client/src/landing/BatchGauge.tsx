@@ -8,7 +8,7 @@ const BATCHES = [
 
 /**
  * What the till knows about one medicine: its batches as capsules, as long as
- * the time they have left. The one to sell first carries the red half.
+ * the time they have left. The one to sell first is the red and amber one of the app's icon.
  */
 export default function BatchGauge({ className = '' }: { className?: string }) {
   return (
@@ -18,7 +18,7 @@ export default function BatchGauge({ className = '' }: { className?: string }) {
       <ul className="mt-4 space-y-3">
         {BATCHES.map((batch) => (
           <li key={batch.months} className="grid grid-cols-[1fr_auto] items-center gap-4 text-sm">
-            <span className={`relative block h-7 overflow-hidden rounded-full bg-capsule ${batch.width}`}>
+            <span className={`relative block h-7 overflow-hidden rounded-full ${batch.first ? 'bg-capsule' : 'bg-brand'} ${batch.width}`}>
               {batch.first && <span className="absolute inset-y-0 left-0 w-1/2 bg-capsule-red" />}
             </span>
             <span className="text-right">

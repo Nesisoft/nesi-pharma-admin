@@ -234,7 +234,7 @@ function RequestForm({ asked, plans, release }: { asked: Asked; plans: PlansStat
         </div>
       )}
 
-      <button type="submit" disabled={step === 'sending'} className={`${button.amber} mt-6 w-full`}>
+      <button type="submit" disabled={step === 'sending'} className={`${button.blue} mt-6 w-full`}>
         {step === 'sending' ? 'Sending…' : words.submit}
       </button>
       <p role="status" className="mt-3 text-sm text-black/70 empty:hidden">
@@ -300,7 +300,7 @@ function Box({ field, label, optional = false, wide = false, values, errors, set
 
 function Tick() {
   return (
-    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-capsule">
+    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-white">
       <CheckIcon className="h-7 w-7 stroke-[2.5]" aria-hidden="true" />
     </span>
   );
@@ -374,7 +374,7 @@ function Download({ release, className }: { release: LatestRelease; className: s
   }
   return (
     <div className={`${className} flex flex-wrap items-center gap-x-5 gap-y-3`}>
-      <a href={release.status === 'ready' ? release.url : RELEASES_PAGE} className={button.amber}>
+      <a href={release.status === 'ready' ? release.url : RELEASES_PAGE} className={button.blue}>
         <ArrowDownTrayIcon className="h-5 w-5" aria-hidden="true" />
         Download for Windows
       </a>

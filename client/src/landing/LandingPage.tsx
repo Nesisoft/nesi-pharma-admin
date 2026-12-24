@@ -72,7 +72,7 @@ export default function LandingPage() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2">
         Skip to the content
       </a>
-      <p className="bg-capsule-pale px-4 py-2.5 text-center text-sm sm:text-base">
+      <p className="bg-brand-pale px-4 py-2.5 text-center text-sm sm:text-base">
         Not sure which plan fits? Call <a href={PHONE_LINK} className={`${link} whitespace-nowrap font-semibold`}>{CONTACT.phone}</a>,{' '}
         <span className="whitespace-nowrap">{CONTACT.hours}</span>.
       </p>
@@ -111,7 +111,7 @@ export default function LandingPage() {
                 internet goes off.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <button type="button" onClick={askFree} className={button.amber}>
+                <button type="button" onClick={askFree} className={button.blue}>
                   Get the free version
                 </button>
                 <button type="button" onClick={askLicence} className={button.onBlack}>
@@ -179,7 +179,7 @@ export default function LandingPage() {
                 title="Try the free version"
                 points={['Fill in a short form, and the download appears', 'No payment and no licence key', 'Add a licence later and keep everything you entered']}
               >
-                <button type="button" onClick={askFree} className={button.amber}>
+                <button type="button" onClick={askFree} className={button.blue}>
                   Get the free version
                 </button>
               </WayIn>
@@ -200,7 +200,7 @@ export default function LandingPage() {
                   <details key={faq.q} className="group rounded-3xl bg-coal open:bg-coal-light">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-3xl px-6 py-5 text-lg font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-label [&::-webkit-details-marker]:hidden">
                       {faq.q}
-                      <PlusIcon className="h-6 w-6 flex-none text-capsule transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true" />
+                      <PlusIcon className="h-6 w-6 flex-none text-brand-light transition-transform group-open:rotate-45 motion-reduce:transition-none" aria-hidden="true" />
                     </summary>
                     <p className="max-w-2xl px-6 pb-6 leading-relaxed text-white/85">{faq.a}</p>
                   </details>
@@ -254,7 +254,7 @@ function WayIn({ title, points, children }: { title: string; points: string[]; c
       <ul className="mb-8 mt-5 flex-1 space-y-3 text-lg">
         {points.map((point) => (
           <li key={point} className="flex gap-3">
-            <CheckIcon className="mt-1 h-5 w-5 flex-none stroke-[2.5] text-capsule" aria-hidden="true" />
+            <CheckIcon className="mt-1 h-5 w-5 flex-none stroke-[2.5] text-brand-light" aria-hidden="true" />
             {point}
           </li>
         ))}

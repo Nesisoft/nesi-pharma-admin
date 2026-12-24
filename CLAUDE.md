@@ -44,9 +44,10 @@ merge only once it has passed.
   `basename="/admin"`) under `/admin`. Admin routes stay relative (`/login`, `/licenses`);
   full-page URLs need `ADMIN_BASE` from `client/src/lib/config.ts`.
 - The landing page's look (owner's decision 2026-12-24: like Sage's product pages, without the
-  green): black, white and light grey with the amber of the capsule in the app's icon
-  (`capsule`, `coal`, `shelf`, `label` in `client/tailwind.config.js`), Red Hat Display and
-  Text, capsule buttons (`landing/buttons.ts`). The admin keeps Inter and its own colours. The
+  green): black, white and light grey with the desktop app's blue (`brand`, with `capsule`,
+  `coal`, `shelf` and `label` in `client/tailwind.config.js`), Red Hat Display and Text, capsule
+  buttons (`landing/buttons.ts`). The red and amber of the icon's capsule mark one thing in a
+  drawing, never a button. The admin keeps Inter and its own colours. The
   app's screens on it are drawn in code with sample data (`landing/Screens.tsx`): no invented
   customers, quotes or numbers, and nothing the app doesn't do.
 
