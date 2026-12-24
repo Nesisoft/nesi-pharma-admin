@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakeApi, ok, refused, sent } from '@/test/fakeApi';
 import { renderPage } from '@/test/render';
@@ -46,6 +46,37 @@ test("makes one licence with the chosen plan's length and activations, for a pha
   ]);
   await user.click(screen.getByRole('button', { name: 'Copy BAAA-1111' }));
   expect(await navigator.clipboard.readText()).toBe('BAAA-1111');
+});
+
+test("a plan without a limit on activations makes an unlimited licence, unless another number is typed", async () => {
+  fakeApi({
+    'GET /tier-configs': ok([plan('STANDARD', 'Standard'), plan('ENTERPRISE', 'Enterprise', { maxActivations: null })]),
+    'POST /licenses/generate': ok({ id: 'l-1', licenseKey: 'EAAA-1111', tier: 'ENTERPRISE' }),
+  });
+  const user = userEvent.setup();
+  renderPage(<GenerateLicensePage />);
+  await user.click(await screen.findByText('The Enterprise plan'));
+  const unlimited = screen.getByRole('checkbox', { name: 'Unlimited' });
+  expect(unlimited).toBeChecked();
+  expect(screen.getByLabelText('Maximum Activations')).toBeDisabled();
+  expect(screen.getByText(/Default from tier: Unlimited\./)).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Generate License' }));
+  await screen.findByText('EAAA-1111');
+  expect(made()[0].body).toMatchObject({ tierCode: 'ENTERPRISE', maxActivations: -1 });
+
+  // Not unlimited: a number is needed
+  await user.click(unlimited);
+  await user.click(screen.getByRole('button', { name: 'Generate License' }));
+  expect(made()).toHaveLength(1);
+  await user.type(screen.getByLabelText('Maximum Activations'), '12');
+  await user.click(screen.getByRole('button', { name: 'Generate License' }));
+  await waitFor(() => expect(made()).toHaveLength(2));
+  expect(made()[1].body).toMatchObject({ maxActivations: 12 });
+
+  // Another plan brings its own number back
+  await user.click(screen.getByText('The Standard plan'));
+  expect(unlimited).not.toBeChecked();
+  expect(screen.getByLabelText('Maximum Activations')).toHaveValue(1);
 });
 
 test('makes several at once, for no pharmacy', async () => {

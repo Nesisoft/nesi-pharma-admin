@@ -14,8 +14,10 @@ import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import RenewLicenceModal, { type RenewBody } from '@/components/licence/RenewLicenceModal';
 import ReasonModal from '@/components/licence/ReasonModal';
+import ChangeActivationsModal from '@/components/licence/ChangeActivationsModal';
 import {
   EXPIRING_SOON_DAYS,
+  activationsText,
   daysUntil,
   expiryHint,
   formatDate,
@@ -83,6 +85,7 @@ type Dialog =
   | { kind: 'suspend' }
   | { kind: 'unsuspend' }
   | { kind: 'revoke' }
+  | { kind: 'activations' }
   | { kind: 'deactivate'; activationId: string; deviceName: string };
 
 export default function LicenseDetailPage() {
@@ -102,10 +105,10 @@ export default function LicenseDetailPage() {
     },
   });
 
-  // One mutation for every licence action: POST /licenses/:id/<path>
+  // One mutation for every licence action: POST /licenses/:id/<path>, or PUT /licenses/:id without a path
   const actionMutation = useMutation({
     mutationFn: async ({ path, body }: { path: string; body: object; success: string }) => {
-      const response = await api.post(`/licenses/${id}/${path}`, body);
+      const response = await (path ? api.post(`/licenses/${id}/${path}`, body) : api.put(`/licenses/${id}`, body));
       return response.data;
     },
     onSuccess: (data, { success }) => {
@@ -230,7 +233,15 @@ export default function LicenseDetailPage() {
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Max Activations</dt>
                   <dd className="mt-1 text-sm text-gray-900">
-                    {license.currentActivations} / {license.maxActivations}
+                    {license.currentActivations} / {activationsText(license.maxActivations)}
+                    {canManage && license.status !== 'REVOKED' && (
+                      <button
+                        onClick={() => setDialog({ kind: 'activations' })}
+                        className="ml-3 text-primary-600 hover:text-primary-700"
+                      >
+                        Change
+                      </button>
+                    )}
                   </dd>
                 </div>
                 <div>
@@ -470,6 +481,15 @@ export default function LicenseDetailPage() {
           license={license}
           busy={actionMutation.isPending}
           onSubmit={(body: RenewBody) => runAction('renew', body, 'renew')}
+          onClose={() => setDialog(null)}
+        />
+      )}
+
+      {dialog?.kind === 'activations' && (
+        <ChangeActivationsModal
+          license={license}
+          busy={actionMutation.isPending}
+          onSubmit={(maxActivations) => runAction('', { maxActivations }, 'Activations changed')}
           onClose={() => setDialog(null)}
         />
       )}

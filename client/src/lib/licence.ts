@@ -19,6 +19,15 @@ export const licenceStatusLabels: Record<string, string> = {
   SUSPENDED: 'Suspended',
 };
 
+// How many PCs a licence can be activated on: one main PC for each branch
+export const UNLIMITED_ACTIVATIONS = -1;
+export const MAX_ACTIVATIONS = 1000;
+
+export const activationsText = (max: number) => (max === UNLIMITED_ACTIVATIONS ? 'Unlimited' : String(max));
+
+/** What a new licence of a plan gets: an empty limit on the plan means unlimited */
+export const planActivations = (max: number | null) => max ?? UNLIMITED_ACTIVATIONS;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Whole days from now to a date (negative once it has passed) */

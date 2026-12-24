@@ -3,6 +3,7 @@ import { LicenseStatus, AuditAction, PharmacyStatus, Prisma } from '@prisma/clie
 import prisma from '../lib/prisma';
 import { validateLicenseKeyFormat } from '../utils/licenseKey';
 import { sendSuccess, sendError } from '../utils/apiResponse';
+import { activationsUsedUp } from '../utils/activations';
 import { tierLimits } from '../utils/tierLimits';
 import {
   LicenceRefusal,
@@ -327,7 +328,7 @@ export async function activateLicense(req: Request, res: Response): Promise<void
         };
       }
 
-      if (activeActivations.length >= license.maxActivations) {
+      if (activationsUsedUp(activeActivations.length, license.maxActivations)) {
         return refuse('ACTIVATION_LIMIT_REACHED');
       }
 
