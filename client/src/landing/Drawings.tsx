@@ -1,17 +1,18 @@
-// The landing page's small drawings, all made from the capsule in the app's icon:
-// amber and red, on the icon's blue
+// The landing page's small drawings, in the app's blue. One capsule in each is the red
+// and amber one of the app's icon: the one the drawing is about.
 const AMBER = '#ffb52e';
 const RED = '#c8302c';
-const BLUE = '#1597e0';
-const DEEP = '#24508f';
+const BLUE = '#2563eb';
+const LIGHT = '#60a5fa';
+const DEEP = '#1e3a8a';
 
-/** A capsule lying down, its left part red */
+/** A capsule lying down: the icon's, its left part red, or a plain blue one (red={0}) */
 function Capsule({ x, y, width, height = 28, red = 0.5, turn = 0 }: { x: number; y: number; width: number; height?: number; red?: number; turn?: number }) {
   const r = height / 2;
   const split = x + width * red;
   return (
     <g transform={turn ? `rotate(${turn} ${x + width / 2} ${y + r})` : undefined}>
-      <rect x={x} y={y} width={width} height={height} rx={r} fill={AMBER} />
+      <rect x={x} y={y} width={width} height={height} rx={r} fill={red > 0 ? AMBER : LIGHT} />
       {red > 0 && <path d={`M${split} ${y}H${x + r}a${r} ${r} 0 0 0 0 ${height}H${split}Z`} fill={RED} />}
     </g>
   );
@@ -57,8 +58,8 @@ export function BuyDrawing() {
       <path d="M50 58l14-24h76l14 24Z" fill={DEEP} />
       <rect x="92" y="34" width="20" height="50" fill="#fff" opacity=".85" />
       <Capsule x={64} y={94} width={46} height={20} />
-      <circle cx="190" cy="78" r="32" fill={AMBER} />
-      <path d="m175 78 11 12 21-23" fill="none" stroke="#000" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="190" cy="78" r="32" fill="#fff" />
+      <path d="m175 78 11 12 21-23" fill="none" stroke={BLUE} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

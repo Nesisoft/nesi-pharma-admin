@@ -115,7 +115,7 @@ function PlanCards({ plans, catalogue, onAsk }: { plans: Plan[]; catalogue: Cata
             <button
               type="button"
               onClick={() => onAsk(isFree ? { kind: 'FREE_VERSION' } : { kind: 'LICENCE', planCode: plan.code })}
-              className={`${isFree ? button.amber : button.black} mt-6 !px-4`}
+              className={`${isFree ? button.blue : button.black} mt-6 !px-4`}
               aria-label={isFree ? undefined : `Request a licence for ${plan.name}`}
             >
               {isFree ? 'Get the free version' : 'Request a licence'}
@@ -137,7 +137,7 @@ function PlanCards({ plans, catalogue, onAsk }: { plans: Plan[]; catalogue: Cata
               <ul className="space-y-2">
                 {listed.slice(0, FEATURES_PER_CARD).map((feature) => (
                   <li key={feature.key} className="flex gap-2.5">
-                    <CheckIcon className="mt-1 h-4 w-4 flex-none stroke-[3] text-label-deep" aria-hidden="true" />
+                    <CheckIcon className="mt-1 h-4 w-4 flex-none stroke-[3] text-brand" aria-hidden="true" />
                     {feature.name}
                   </li>
                 ))}

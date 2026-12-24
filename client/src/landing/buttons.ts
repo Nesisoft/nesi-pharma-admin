@@ -5,7 +5,7 @@ const base =
   'disabled:cursor-not-allowed disabled:opacity-60';
 
 export const button = {
-  amber: `${base} bg-capsule text-black hover:bg-capsule-light`,
+  blue: `${base} bg-brand text-white hover:bg-brand-dark`,
   black: `${base} bg-black text-white hover:bg-coal-light`,
   white: `${base} bg-white text-black hover:bg-shelf-dark`,
   onBlack: `${base} border border-white/60 text-white hover:border-white hover:bg-white/10`,

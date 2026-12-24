@@ -66,7 +66,7 @@ export default function FeatureTabs() {
             <div>
               <h3 className="font-display text-2xl font-black leading-tight sm:text-3xl">{tab.title}</h3>
               <p className="mt-4 text-lg text-black/75">{tab.text}</p>
-              <ul className="mt-5 list-disc space-y-1.5 pl-5 marker:text-capsule-red">
+              <ul className="mt-5 list-disc space-y-1.5 pl-5 marker:text-brand">
                 {tab.points.map((point) => (
                   <li key={point}>{point}</li>
                 ))}
