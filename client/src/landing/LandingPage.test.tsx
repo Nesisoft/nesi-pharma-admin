@@ -9,7 +9,7 @@ const plan = (code: string, name: string, price: string, features = {}) => ({
   limits: { maxUsers: 3, maxBranches: 1, maxProducts: -1 }, features,
 });
 const PLANS = {
-  plans: [plan('BASIC', 'Basic', '0'), plan('STANDARD', 'Standard', '999', { expiryAlerts: true }), plan('PROFESSIONAL', 'Professional', '2999')],
+  plans: [plan('BASIC', 'Basic', '0'), plan('STANDARD', 'Standard', '999', { expiryAlerts: true }), plan('PROFESSIONAL', 'Professional', '2999'), plan('ENTERPRISE', 'Enterprise', '3999')],
   features: [{ key: 'expiryAlerts', name: 'Expiry Alerts', category: 'inventory' }],
 };
 const RELEASE = {
@@ -131,6 +131,21 @@ test("a plan's button asks for a licence with that plan chosen", async () => {
   expect(await screen.findByRole('heading', { name: 'We have your request' })).toBeInTheDocument();
   expect(screen.getByText(/We will contact you on 024 123 4567 or ama@example.com/)).toBeInTheDocument();
   expect(sent[0]).toMatchObject({ kind: 'LICENCE', planCode: 'PROFESSIONAL', need: 'DEMO', pcs: '3', message: 'We open in March' });
+});
+
+test('shows what a month costs with what is really paid, and no price for Enterprise', async () => {
+  render(<LandingPage />);
+  const card = (name: string) => within(screen.getByText(name, { selector: 'h3' }).closest('article')!);
+  await screen.findByText('Standard', { selector: 'h3' });
+  expect(card('Basic').getByText('Free')).toBeInTheDocument();
+  // 999 / 12 = 83.25: rounded up, so it never promises less than is paid
+  expect(card('Standard').getByText('GHS 84')).toBeInTheDocument();
+  expect(card('Standard').getByText('Paid yearly, GHS 999')).toBeInTheDocument();
+  expect(card('Professional').getByText('GHS 250')).toBeInTheDocument();
+  expect(card('Professional').getByText('Paid yearly, GHS 2,999')).toBeInTheDocument();
+  expect(card('Enterprise').getByText("Let's talk")).toBeInTheDocument();
+  expect(document.body).not.toHaveTextContent(/3,999|3999|334/);
+  expect(card('Enterprise').getByText('Request a licence')).toBeInTheDocument();
 });
 
 test('no button leaves for another website before a form is filled in', async () => {

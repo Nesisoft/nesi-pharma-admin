@@ -105,6 +105,11 @@ merge only once it has passed.
   It is not `maxActivations`, which counts licence activations: the PCs that connect don't
   activate the licence. The landing page lists `multiPc`, which the desktop app has since 1.7.0
   (`APP_FEATURE_KEYS` in `client/src/landing/site.ts`); `cloudSync` waits for the cloud.
+- The landing page's prices (owner's decision 2026-12-24, `landing/PlansSection.tsx`): a month's
+  price, rounded up, always with what is really paid under it ("Paid yearly, GHS 999");
+  `PRICE_ON_REQUEST` in `landing/site.ts` lists the plans that say "Let's talk" instead. The
+  numbers come from the Tier Configs page. `/plans` still answers every price: installed apps
+  order the plans by it.
 - The website's forms (`landing/RequestDialog.tsx` -> `POST /api/public/requests` ->
   `WebsiteRequest`, rules in `server/src/utils/websiteRequests.ts`, the names both sides of the
   site show in `client/src/lib/websiteRequests.ts`): the download button is shown only after a
