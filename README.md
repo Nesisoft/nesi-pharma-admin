@@ -53,6 +53,21 @@ can move hosts without breaking anything: only the `/api/*` rewrite in
 `client/vercel.json` names the Render URL. (Until 2026-11-29 the site was
 `pharma.nesisoft.com`; desktop builds before 1.5.0 still call that retired address.)
 
+### Search engines (Google)
+
+The site tells search engines what to index: `client/public/robots.txt` and `sitemap.xml`
+list the landing page, `client/index.html` names its address and describes the product, and
+`/admin` answers `noindex`. Getting it into Google is done once, in
+[Google Search Console](https://search.google.com/search-console):
+
+1. Add a **Domain** property for `nesisoft.com` (it covers every site under it). Google gives
+   a `TXT` record: add it in **Vercel** > Domains > `nesisoft.com`, which answers for the
+   domain's DNS, then click Verify.
+2. **Sitemaps**: submit `https://adurofie.nesisoft.com/sitemap.xml`.
+3. **URL Inspection**: `https://adurofie.nesisoft.com/`, then **Test live URL** (it shows the
+   page as Googlebot gets it, so it also shows whether Vercel's Firewall lets Googlebot
+   through), then **Request indexing**.
+
 ### Database (Supabase)
 
 Use the **Session pooler** connection string (Connect > Session pooler, port 5432). It
