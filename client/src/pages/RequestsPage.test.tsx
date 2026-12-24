@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakeApi, ok, refused, sent } from '@/test/fakeApi';
 import { renderPage } from '@/test/render';
@@ -11,7 +11,7 @@ import RequestsPage from './RequestsPage';
 const request = {
   id: 'r-1', kind: 'LICENCE', status: 'NEW', name: 'Ama Mensah', pharmacyName: 'Hope Pharmacy', phone: '024 123 4567',
   email: 'ama@example.com', town: 'Tema', region: 'Greater Accra', need: 'NEW', planCode: 'PROFESSIONAL', pcs: 3, branches: 1,
-  message: 'We open in March', staffNotes: null, pharmacy: null as { id: string; name: string } | null, createdAt: '2026-12-24T10:00:00Z',
+  message: 'We open in March', possibleSpam: false, staffNotes: null, pharmacy: null as { id: string; name: string } | null, createdAt: '2026-12-24T10:00:00Z',
 };
 const LIST = 'GET /website-requests?page=1&limit=20';
 const signedInAs = (role: string) => {
@@ -33,6 +33,16 @@ test('shows who asked and what for, with ways to reach them', async () => {
   expect(screen.getByRole('link', { name: 'ama@example.com' })).toHaveAttribute('href', 'mailto:ama@example.com');
   expect(screen.getByText('PROFESSIONAL')).toBeInTheDocument();
   expect(screen.getByText('We open in March')).toBeInTheDocument();
+});
+
+test('marks possible spam, and says it can still be a customer', async () => {
+  fakeApi({ [LIST]: ok([request, { ...request, id: 'r-2', pharmacyName: 'Peace Chemists', possibleSpam: true }]) });
+  renderPage(<RequestsPage />, { path: '/requests' });
+  const marked = within(await screen.findByRole('article', { name: 'Request from Peace Chemists' }));
+  expect(marked.getByText('Possible spam')).toBeInTheDocument();
+  expect(marked.getByText(/so can a password manager/)).toBeInTheDocument();
+  expect(marked.getByRole('link', { name: '024 123 4567' })).toBeInTheDocument();
+  expect(screen.getAllByText('Possible spam')).toHaveLength(1);
 });
 
 test('keeps the status and our notes', async () => {

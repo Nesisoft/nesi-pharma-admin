@@ -87,9 +87,16 @@ describe('sending a form', () => {
     assert.equal(rows().length, 1);
   });
 
-  test('a program that fills in the hidden box hears yes, and nothing is kept', async () => {
-    assert.deepEqual(await send(free({ website: 'https://spam.example' })), { status: 201, body: { success: true } });
-    assert.equal(rows().length, 0);
+  test('with the hidden box filled in, it is kept and marked, and the sender hears the same', async () => {
+    assert.deepEqual(await send(free({ website: 'https://hope.example' })), { status: 201, body: { success: true } });
+    for (const website of ['', '  ', undefined]) assert.equal((await send(free({ website }))).status, 201);
+    assert.deepEqual(rows().map((row) => row.possibleSpam), [true, false, false, false]);
+    // Nobody marks one from outside, and the box itself isn't kept
+    await send(free({ possibleSpam: true }));
+    assert.equal(rows()[4].possibleSpam, false);
+    assert.doesNotMatch(JSON.stringify(rows()), /hope\.example/);
+    // It still waits for an answer like any other
+    assert.equal((await call(requests.countNewWebsiteRequests)).body.data.count, 5);
   });
 
   test("a failure is logged without the visitor's details", async (t) => {

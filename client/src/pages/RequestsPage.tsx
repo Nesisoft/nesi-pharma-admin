@@ -136,6 +136,7 @@ function RequestCard({ request }: { request: WebsiteRequest }) {
         <h2 className="text-lg font-medium text-gray-900">{request.pharmacyName}</h2>
         <span className={clsx('badge', request.kind === 'LICENCE' ? 'badge-info' : 'badge-gray')}>{KIND_NAMES[request.kind]}</span>
         <span className={clsx('badge', statusColors[request.status])}>{STATUS_NAMES[request.status]}</span>
+        {request.possibleSpam && <span className="badge badge-danger">Possible spam</span>}
         <time dateTime={request.createdAt} className="text-sm text-gray-500 sm:ml-auto">
           {format(new Date(request.createdAt), 'MMM d, yyyy, HH:mm')}
         </time>
@@ -151,6 +152,12 @@ function RequestCard({ request }: { request: WebsiteRequest }) {
           </p>
           <p><a href={`mailto:${request.email}`} className="break-all text-primary-600 hover:underline">{request.email}</a></p>
           <p className="text-gray-500">{[request.town, request.region].filter(Boolean).join(', ')}</p>
+          {request.possibleSpam && (
+            <p className="pt-2 text-gray-700">
+              A hidden box in the form was filled in. Spam programs do that, but so can a password manager. If the name and
+              phone number look real, treat it as a customer.
+            </p>
+          )}
         </div>
 
         <div className="space-y-2 text-sm">
