@@ -7,7 +7,9 @@
  * what prisma/schema.prisma describes, the migrations are marked as applied and
  * nothing in it changes. When all it lacks is what the newest migrations make,
  * the ones before are marked and those are applied. When it differs in any other
- * way, this stops before changing anything.
+ * way, this stops before changing anything. A migration that only corrects rows
+ * never ran there (`db push` runs none) and can't be seen in that comparison, so
+ * it is applied, not marked.
  *
  * A failure fails the build, so the version before goes on running.
  */
@@ -42,6 +44,11 @@ function statements(sql: string): string {
   return sql.replace(/^--.*$/gm, '').replace(/\s+/g, ' ').trim();
 }
 
+/** Does it only change rows, and no table? */
+function onlyCorrectsRows(sql: string): boolean {
+  return !/^\s*(CREATE|ALTER|DROP)\b/im.test(sql.replace(/^--.*$/gm, ''));
+}
+
 async function existingTables(): Promise<{ recorded: boolean; made: boolean }> {
   const client = new PrismaClient();
   try {
@@ -58,12 +65,13 @@ async function main(): Promise<number> {
   const { recorded, made } = await existingTables();
   if (made && !recorded) {
     console.log('This database was made without migrations: comparing it with prisma/schema.prisma.');
+    const sqlOf = (name: string) => fs.readFileSync(path.join(ROOT, 'prisma', 'migrations', name, 'migration.sql'), 'utf8');
     const migrations = fs
       .readdirSync(path.join(ROOT, 'prisma', 'migrations'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
+      .filter((name) => !onlyCorrectsRows(sqlOf(name)))
       .sort();
-    const sqlOf = (name: string) => fs.readFileSync(path.join(ROOT, 'prisma', 'migrations', name, 'migration.sql'), 'utf8');
     const missing = whatIsMissing();
     // How many of the migrations it has: all of them, or all but the newest ones
     let has = migrations.length;
