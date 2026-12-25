@@ -125,7 +125,8 @@ Change the admin password after the first sign-in.
 A database made before the migrations (with `prisma db push`) is taken over at the first
 `db:deploy`: when it is exactly what the schema describes, the migrations are marked as
 applied and nothing changes; when all it lacks is what the newest migrations make, those are
-applied; otherwise it stops and says what differs.
+applied; otherwise it stops and says what differs. A migration that only corrects rows is
+applied too: `prisma db push` never ran it.
 
 #### Backups
 
